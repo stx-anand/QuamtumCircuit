@@ -2022,3 +2022,164 @@ Open items carried forward, deliberately not started:
 - OpenSpec tasks 6.5/6.6, 13.5–13.7 unchanged. The external-validation work is
   recorded in the study docs and logs as D12/D13 but not yet in the OpenSpec
   change's `design.md`; `/opsx:update` would fold it in if wanted.
+
+---
+
+# Session Log — 2026-10-07, evening (round 2: the readout light cone)
+
+## 19. The error, and the decision to re-run
+
+### 19.1 What was found
+
+During an exploration of cheap follow-up ideas, a question about an assumption
+— *does the circuit actually use all 8 features?* — turned into the most
+important finding of the project.
+
+The readout is `Z` on qubit 0. With a linear CX ladder (D10) and
+`RealAmplitudes(reps=2)`, a CX passes `Z` from target to control and `X` from
+control to target; in the Heisenberg picture the gates are undone last-first,
+so qubit 0's light cone reaches only qubits 0-2. Measured, not assumed:
+
+| scrambled feature | change in `<Z_0>` (random, LC25000 and NCT weights alike) |
+|---|---|
+| x0, x1, x2 | 0.3 – 1.9 |
+| x3 … x7 | ~1e-15 (machine precision) |
+
+Of the circuit's 24 weights, **6** can affect the output; of its 14 CX gates,
+**3** — CX(0,1) and CX(1,2) in ladder 1, CX(0,1) in ladder 2. The "8-qubit,
+24-parameter, 14-CX classifier" was, as a function, a 3-feature, 6-parameter,
+3-CX one. Qubit 0 is the single worst readout on this ladder: qubits 5-7 see all
+eight inputs on the same circuit.
+
+Why LC25000 never showed it: logistic regression on components 0-2 reaches
+0.9930 validation AUC there (all 8: 0.9995), and the circuit reached 0.9926.
+On NCT-CRC, components 0-2 carry 0.7307 linearly and **0.8474** in the circuit's
+own (relaxed) function class, against 0.9789 using all 8.
+
+### 19.2 What it invalidated
+
+- "Matched classical controls on identical features": identical inputs,
+  unmatched information (8 components against 3).
+- The abstract's "0.62 SD covariate shift": that is component 5, invisible to
+  the round-1 circuit. The largest shift it could see is component 0, −0.53 SD.
+- "Under-fitting": mostly a capacity cap from the light cone.
+
+### 19.3 What the user decided
+
+> "forget about the deadline and do the right thing … fix the error … if
+> required, run the project again on both the dataset … make sure to get all
+> the prerequisites so that you can run without any problem even if I am not
+> there"
+
+The user offered additional IBM accounts for hardware time. Declined: the Open
+Plan allowance is per user, and using several accounts to exceed it would very
+likely breach IBM's terms. Not needed in any case — the monthly allowance had
+reset (600 s available).
+
+### 19.4 Prerequisites
+
+| check | result |
+|---|---|
+| version pins | match |
+| both datasets' features and splits | present; round 2 changes only the circuit |
+| disk | 496 GB free |
+| power | on AC; Windows sleep set to "never"; runner holds a process wake lock |
+| IBM key | the stored key no longer authenticated (rotated after appearing in chat). The new key had been saved to `APIs/apikey.json`, which the code does not read and which `.gitignore` did not cover; it was copied into the gitignored `credentials.local.toml` without being printed. Authenticates; 600 s of 600 s remaining |
+
+### 19.5 Version control
+
+The project was not under git. Initialised with a hardened `.gitignore`. Before
+staging, three things would otherwise have been committed:
+
+- **`APIs/apikey.json` — the new IBM API key**
+- `data/external/` — 16 GB of archives and extracted tiles (only `data/raw/` was ignored)
+- two unrelated installers in the project root
+
+Staged content was scanned for both the old and new key (compared in code, never
+printed): none present. Commits so far: `db3815c` (snapshot), `69686f2`
+(provenance, coverage, strict counts), `7f41a23` (runner, rules declared).
+**No remote yet** — `gh` is not installed; a private repository URL is needed to
+push.
+
+### 19.6 Pre-registration
+
+`openspec/changes/fix-readout-light-cone/` — proposal, three new capability specs
+(readout-coverage, weights-provenance, configuration-selection), design R1-R12,
+tasks. `design.md` timestamped 2026-10-07 22:28 local; rules record
+`artifacts/round2/selection_rules.json` declared **2026-10-07T17:28:19Z**, before
+any real round-2 run.
+
+Core rules: readout on qubit 7 (declared, not searched); stage A screens qubits
+0-7 at round-1 reps (dose-response, not for selection); stage B screens qubit 7
+over feature-map reps {1,2} × ansatz reps {1,2,3}; 3-epoch screens scored by
+best-epoch validation AUC; tie band 0.005 broken by fewest two-qubit gates,
+then weights, then feature-map reps; class weighting when the training majority
+deviates from 0.5 by more than 0.05 (NCT yes, LC no); 20-epoch final run; one
+test evaluation per dataset, with disclosure.
+
+### 19.7 Code changes, all tested
+
+| change | why |
+|---|---|
+| `quantum/provenance.py` — config sidecar with every weights file; every evaluator builds its circuit from it; round-1 weights evaluated under a literal round-1 config marked *inferred* | otherwise changing any model default silently re-scores old weights with a different circuit |
+| `quantum/coverage.py` + training-stage guard | refuses a readout that cannot see every input unless reproducing round 1 on purpose |
+| `manifest/store.py` — lock + merge-on-save | `save()` wrote its construction-time snapshot, so concurrent writers erased each other's records |
+| `nct_crc` strict counts now fail | they printed a note; two documents had called it a hard stop (both corrected) |
+| `round2.py` runner | resumable units, parallel datasets, wake lock, zero-test-read assertion |
+
+474 tests pass.
+
+### 19.8 A disclosure
+
+An end-to-end smoke test of the runner (throwaway models, 1 epoch of 64 samples,
+in a temporary directory) evaluated on the real test splits before the rules
+were declared in the real store, and its numbers were seen. No choice depends on
+it — the selection rule is mechanical and was already fixed in `design.md` and
+code — but it is a test read, so it is stated in the disclosure attached to
+every round-2 test result. The smoke test should have stubbed the test split.
+
+## 20. Control B — recorded before any round-2 result
+
+Pre-registered in design R8. Classical models on the NCT-CRC round-1 features,
+fitted on the training split, scored on the test split. Exploratory.
+
+| model on components 0-2 | val AUC | test AUC | 95% CI | P(AUC < 0.5) |
+|---|---|---|---|---|
+| linear (logistic regression) | 0.7307 | **0.4060** | [0.3810, 0.4313] | **1.000** |
+| circuit's function class (27 products of {1, sin, cos}) | 0.8474 | **0.7060** | [0.6818, 0.7289] | 0.000 |
+
+**Against the pre-registered table: no row matched.**
+
+| pre-registered row | observed |
+|---|---|
+| both near/below chance | no — the trig class holds at 0.71 |
+| linear holds, trig collapses (periodicity brittle) | **no — the opposite** |
+| both hold | no — linear inverts |
+
+The outcome is the mirror image of the "periodicity is brittle" row: the
+**linear** model inverts, significantly, while the periodic family degrades but
+stays well above chance.
+
+**What this settles.** The inversion seen in round 1's class-weighted arm (AUC
+0.4501) is not a property of periodic, angle-encoded readouts. A plain linear
+classifier on the same three components inverts *more* strongly. Round 1's
+failure is the light cone confining the model to components 0-2, whose
+relationship to the label reverses across cohorts along their dominant linear
+direction; the circuit's constrained solutions landed between the linear
+(0.41) and best periodic (0.71) solutions in that space.
+
+**What it withdraws.** The manuscript (§3.1c, §4.5, abstract) and study material
+currently present periodicity under covariate shift as a "supported but not
+established" mechanism. It is not supported. To be corrected in the write-up.
+
+**What it predicts for round 2** (stated now, before round-2 results): a readout
+that sees all eight components has access to the information the classical arms
+use to transfer (0.98 test AUC). If the circuit trains well on NCT-CRC, round 2
+should transfer; if it does not, R7 says how to read it.
+
+## 21. Round 2 launched
+
+Both datasets started 2026-10-07 ~23:00 local as parallel processes
+(`python -m qml_colon.round2 run --dataset …`), logs in `logs/`. Each 3-epoch
+screen projects ~11 minutes under parallel load; 13 screens then a 20-epoch
+final run per dataset — roughly four hours.

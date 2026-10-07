@@ -32,7 +32,7 @@
 
 - [ ] 6.1 Train each dataset's selected configuration for 20 epochs with coverage asserted complete; verify the promoted weights carry their sidecar and the run shows zero test reads
 - [ ] 6.2 Evaluate each final model on its test split once under design R6, with the disclosure attached; verify a second evaluation is refused
-- [ ] 6.3 Run the round-1 mechanism control of design R8 and label it exploratory; verify the result is recorded with its pre-registered interpretation table
+- [x] 6.3 Run the round-1 mechanism control of design R8 and label it exploratory; verify the result is recorded with its pre-registered interpretation table
 - [ ] 6.4 Extend the transfer analysis with the round-2 arms and their coverage; verify all arms appear with validation and test AUC, intervals, and covariate shift on the features each model can see
 
 ## 7. Hardware (gated on a valid API key)

@@ -55,3 +55,6 @@ apikey.json
 
 # Claude Code per-user settings (the shared commands and skills are versioned).
 .claude/settings.local.json
+
+# Run logs (round-2 progress); regenerable, not versioned.
+logs/
