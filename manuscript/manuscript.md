@@ -25,7 +25,10 @@ arm achieved 0.9800 accuracy against an ideal 0.9800, with zero prediction
 disagreements and a correlation of 0.9992. Zero-noise extrapolation with gate
 twirling reduced expectation-value error by 35% but produced no accuracy
 benefit, because the unmitigated arm was already at ceiling; the difference is
-not statistically distinguishable from zero.
+not statistically distinguishable from zero. That circuit's readout had only 3 of
+its 14 CX gates in its light cone; the corrected circuit has all 21 inside it,
+and on hardware its expectation values deviate from ideal 2.3 times as much —
+yet accuracy is unchanged on both datasets.
 
 Third, and most consequential: whether the model transferred to an
 independent cohort was decided by a structural property nobody had measured —
@@ -496,6 +499,47 @@ absolute expectation deviation of 0.0282. Figure `ideal_vs_hardware.png` shows
 the per-sample agreement and the deviation distribution; figure
 `accuracy_intervals.png` shows accuracy with group-level intervals.
 
+That agreement should be read with section 2.11 in mind: for the round-1 readout
+only 3 of the 14 CX gates lie inside the light cone, so device noise on the other
+11 cannot reach the measured qubit.
+
+### 3.2b Ideal versus hardware, round 2
+
+The round-2 circuit puts all 21 of its CX gates inside the readout's light cone.
+Under a hardware plan declared before any job, with priority LC25000
+unmitigated, NCT-CRC unmitigated, then LC25000 mitigated, the first two ran on
+`ibm_kingston` (110 QPU-seconds each); the mitigated arm was withheld by the cost
+gate, whose ceiling was the account's live remaining allowance. LC25000 reuses
+round 1's frozen 100-sample subset; NCT-CRC uses a new frozen, class-balanced
+100-sample subset of its test split.
+
+| | round 1, LC25000 | round 2, LC25000 | round 2, NCT-CRC |
+|---|---|---|---|
+| CX gates in the light cone | 3 of 14 | 21 of 21 | 21 of 21 |
+| mean \|hardware − ideal\| | 0.0282 | 0.0644 | 0.0414 |
+| correlation with ideal | 0.9992 | 0.9994 | 0.9973 |
+| prediction disagreements | 0 / 100 | 2 / 100 | 1 / 100 |
+| accuracy, ideal | 0.9800 | 0.9100 | 0.7900 |
+| accuracy, hardware | 0.9800 | 0.9100 | 0.7800 |
+| ROC-AUC, ideal → hardware | 0.9868 → 0.9856 | 0.9836 → 0.9836 | 0.9716 → 0.9728 |
+
+Of the two pre-declared hypotheses, the first — that round-2 hardware agrees with
+ideal less closely than round 1 — holds for absolute deviation (2.3 times larger
+on LC25000) and disagreements, though not for correlation, which is unchanged.
+The second — that hardware accuracy falls below ideal — is not supported: the
+paired differences are 0.00 (95% CI −0.029 to 0.029, p = 1.0) on LC25000 and
+−0.01 (−0.03 to 0.00, p = 0.75) on NCT-CRC, both inconclusive. A larger light
+cone admitted more noise into the expectation values without changing the
+decisions.
+
+The comparison across rounds is not controlled: round 1 ran on `ibm_marrakesh`
+(mean two-qubit error 0.0019 at the time), round 2 on `ibm_kingston` (0.0012),
+two months apart. That the round-2 circuit deviated more on the lower-error device
+is consistent with the light-cone account, but device and date are confounded
+with the circuit change. Round-2 accuracies at the pre-declared zero threshold
+are lower than round 1's because the round-2 models' outputs are offset (section
+3.1e), which affects ideal and hardware alike.
+
 ### 3.3 Mitigation
 
 Zero-noise extrapolation reduced mean absolute deviation from ideal from 0.0282
@@ -700,11 +744,11 @@ at the unchanged learning rate oscillated on NCT-CRC, and the round-2 circuit
 remains below its classical controls. Whether a lower rate, more epochs or a
 different readout position would close the gap is untested.
 
-**Hardware evidence is for round 1's circuit first.** The zero-disagreement
-hardware result was obtained with a readout whose light cone held 3 of the 14
-CX gates; device noise on the other 11 could not reach the measured qubit. The
-round-2 circuit puts all of its gates inside the light cone. Section 3.2 reports
-what that does on hardware.
+**Hardware comparisons across rounds are not controlled.** Round 1's
+zero-disagreement result was obtained with 3 of 14 CX gates in the readout's
+light cone, on one device in August; round 2's, with all 21 inside it, on a
+different device in October. The round-2 mitigated arm was not run within the
+monthly allowance, and each hardware arm covers 100 samples.
 
 **No patient-level grouping within either NCT-CRC archive.** Patient identifiers
 are not distributed, so our train/validation division is per-image and its

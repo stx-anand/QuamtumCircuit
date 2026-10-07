@@ -2345,3 +2345,73 @@ the separation here. Best classical remains SVM at 0.9790 accuracy.
    its classical controls.
 
 Hardware (design R11) next.
+
+## 24. Round 2 on hardware
+
+### 24.1 What ran
+
+Design R11, priority order under the account's live allowance:
+
+| priority | arm | job | QPU | outcome |
+|---|---|---|---|---|
+| 1 | LC25000, resilience 0 | `db3bkh4lf4us73c1023g` | 110 s | DONE |
+| 2 | NCT-CRC, resilience 0 | `db3bmkclf4us73c1056g` | 110 s | DONE |
+| 3 | LC25000, resilience 2 | — | — | withheld: estimate 606 s against a 365 s ceiling |
+
+`ibm_kingston`, 4,096 shots, 100 samples each. Analysis plan declared
+2026-10-07T21:27:44Z, before the first job (verified by the analysis). LC25000
+reuses round 1's frozen subset; NCT-CRC got a new frozen class-balanced subset
+(50/50). Allowance: 600 s → 380 s remaining.
+
+The withheld arm is the gate doing its job: mitigation is the most expensive and,
+on round-1 evidence, the least informative arm, so R11 put it last.
+
+### 24.2 Result
+
+| | round 1, LC25000 | round 2, LC25000 | round 2, NCT-CRC |
+|---|---|---|---|
+| CX gates in the light cone | 3 of 14 | 21 of 21 | 21 of 21 |
+| mean \|hardware − ideal\| | 0.0282 | **0.0644** | 0.0414 |
+| correlation with ideal | 0.9992 | 0.9994 | 0.9973 |
+| prediction disagreements | 0 / 100 | **2 / 100** | 1 / 100 |
+| accuracy ideal → hardware | 0.98 → 0.98 | 0.91 → 0.91 | 0.79 → 0.78 |
+| ROC-AUC ideal → hardware | 0.9868 → 0.9856 | 0.9836 → 0.9836 | 0.9716 → 0.9728 |
+| paired accuracy difference | — | 0.00 [−0.029, 0.029], p 1.0 | −0.01 [−0.03, 0.00], p 0.75 |
+
+Pre-declared hypotheses:
+
+1. *Round-2 hardware agrees with ideal less closely than round 1* — **supported**
+   on absolute deviation (2.3×) and disagreements; **not** on correlation
+   (unchanged).
+2. *Hardware accuracy is below ideal* — **not supported**; both differences are
+   inconclusive.
+
+More gates in the light cone let more noise into the expectation values without
+changing the decisions.
+
+**Confound, stated.** Round 1 ran on `ibm_marrakesh` in August (mean two-qubit
+error 0.0019); round 2 on `ibm_kingston` in October (0.0012). Round 2 deviated more
+on the *better* device, which fits the light-cone account, but device and date are
+confounded with the circuit change; this is not a controlled comparison.
+
+Round-2 accuracy at the pre-declared zero threshold (0.91 on LC25000's subset) is
+below round 1's (0.98) for ideal and hardware alike — the round-2 models' outputs
+are offset (§23.1); it is not a hardware effect.
+
+### 24.3 A defect: QPU usage was not recorded
+
+The local cost ledger recorded **0 s and no entries** for both jobs. Cause:
+`_usage_seconds` called `job.usage_estimation()`, which on qiskit-ibm-runtime 0.45
+is a property, not a method (calling it raises), and read `metrics()` at the top
+level while the figure is nested as `{"usage": {"quantum_seconds": 110}}`. It
+never tried `job.usage()`, which returns the seconds directly.
+
+Round 1 had the same silent gap — its ledger entries were filled in afterwards —
+so this had been latent since August.
+
+The submission was not affected: the round-2 gate takes its ceiling from IBM's
+live remaining allowance before each arm (600 → 490 → 380), so the empty local
+ledger could not let it overspend. Fixed: `job.usage()` first, the nested form as
+fallback, with tests built from the exact payload IBM returned. Both jobs were
+backfilled from IBM (110 s each), labelled as a backfill in the campaign files,
+ledger and manifest. Local ledger and IBM now agree: 220 s used.

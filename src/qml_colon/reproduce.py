@@ -67,6 +67,8 @@ CLAIM_SOURCES = {
     "r2_nct_training": "artifacts/round2/nct/final/metrics.json",
     "r2_hardware_analysis": "artifacts/round2/hardware/hardware_analysis.json",
     "r2_selection_rules": "artifacts/round2/selection_rules.json",
+    "r2_lc_campaign": "artifacts/round2/hardware/campaign_lc_unmitigated.json",
+    "r2_nct_campaign": "artifacts/round2/hardware/campaign_nct_unmitigated.json",
     # The pre-registration itself: thresholds quoted from its decision rules
     # (e.g. design R7) trace to the document that fixed them.
     "r2_design": "openspec/changes/fix-readout-light-cone/design.md",

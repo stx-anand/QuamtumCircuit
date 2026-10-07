@@ -37,11 +37,11 @@
 
 ## 7. Hardware (gated on a valid API key)
 
-- [ ] 7.1 Confirm the API key authenticates and record the account's remaining monthly allowance; if it does not authenticate, mark 7.2–7.5 blocked and continue
-- [ ] 7.2 Freeze a 100-sample class-balanced NCT-CRC hardware subset from its test split and write the round-2 hardware analysis plan before any job; verify both precede the first submission
-- [ ] 7.3 Dry-run the priority order of design R11 and confirm the cost estimates against the allowance; verify the dry run submits nothing
-- [ ] 7.4 Submit within the gate in priority order; verify job IDs, raw results, and QPU seconds are recorded and the ceiling is not exceeded
-- [ ] 7.5 Analyse ideal versus hardware for each round-2 arm alongside round 1's; verify the comparison reports the live two-qubit gate count of each circuit
+- [x] 7.1 Confirm the API key authenticates and record the account's remaining monthly allowance; if it does not authenticate, mark 7.2–7.5 blocked and continue
+- [x] 7.2 Freeze a 100-sample class-balanced NCT-CRC hardware subset from its test split and write the round-2 hardware analysis plan before any job; verify both precede the first submission
+- [x] 7.3 Dry-run the priority order of design R11 and confirm the cost estimates against the allowance; verify the dry run submits nothing
+- [x] 7.4 Submit within the gate in priority order; verify job IDs, raw results, and QPU seconds are recorded and the ceiling is not exceeded
+- [x] 7.5 Analyse ideal versus hardware for each round-2 arm alongside round 1's; verify the comparison reports the live two-qubit gate count of each circuit
 
 ## 8. Record
 

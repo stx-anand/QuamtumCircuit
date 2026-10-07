@@ -299,14 +299,30 @@ def run_campaign(
 
 
 def _usage_seconds(job) -> float | None:
-    for accessor in ("usage_estimation", "metrics"):
-        try:
-            payload = getattr(job, accessor)()
-        except Exception:  # noqa: BLE001, PERF203 - accessor varies by version
-            continue
-        if isinstance(payload, dict):
-            for key in ("quantum_seconds", "usage", "executionSpans"):
-                value = payload.get(key)
+    """QPU seconds billed for a finished job, or None if no accessor reports it.
+
+    Round 2 found this returning None for every job: on qiskit-ibm-runtime
+    0.45, `usage_estimation` is a property (calling it raises) and `metrics()`
+    nests the figure as `{"usage": {"quantum_seconds": ...}}`, while the code
+    only looked at the top level. `job.usage()` returns the seconds directly
+    and is tried first; the nested form is the fallback.
+    """
+    try:
+        value = job.usage()
+        if isinstance(value, (int, float)):
+            return float(value)
+    except Exception:  # noqa: BLE001 - accessor varies by version
+        pass
+    try:
+        payload = job.metrics()
+    except Exception:  # noqa: BLE001
+        payload = None
+    if isinstance(payload, dict):
+        for container in (payload.get("usage"), payload.get("bss"), payload):
+            if not isinstance(container, dict):
+                continue
+            for key in ("quantum_seconds", "seconds"):
+                value = container.get(key)
                 if isinstance(value, (int, float)):
                     return float(value)
     return None

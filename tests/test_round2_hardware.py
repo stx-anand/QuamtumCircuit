@@ -95,3 +95,46 @@ def test_shrinkage_without_crossing_is_not_a_disagreement():
     d = deviation_summary(ideal, ideal * 0.5, 0.0)
     assert d["disagreements"] == 0
     assert d["mean_abs_deviation"] > 0
+
+
+# --- QPU usage accounting -------------------------------------------------------------
+
+
+class _Job:
+    """Stand-in with the accessor shapes qiskit-ibm-runtime 0.45 returned."""
+
+    def __init__(self, usage=None, metrics=None, usage_raises=False):
+        self._usage, self._metrics, self._raises = usage, metrics, usage_raises
+
+    def usage(self):
+        if self._raises:
+            raise RuntimeError("not available")
+        return self._usage
+
+    def metrics(self):
+        return self._metrics
+
+    @property
+    def usage_estimation(self):  # a property, as in 0.45 -- calling it raises
+        return {"quantum_seconds": 999}
+
+
+def test_usage_read_from_job_usage():
+    from qml_colon.hardware.execution import _usage_seconds
+
+    assert _usage_seconds(_Job(usage=110)) == 110.0
+
+
+def test_usage_read_from_nested_metrics_when_usage_fails():
+    """The exact payload shape IBM returned for the round-2 jobs."""
+    from qml_colon.hardware.execution import _usage_seconds
+
+    metrics = {"bss": {"seconds": 110},
+               "usage": {"quantum_seconds": 110, "seconds": 110, "status": "complete"}}
+    assert _usage_seconds(_Job(metrics=metrics, usage_raises=True)) == 110.0
+
+
+def test_usage_is_none_when_nothing_reports_it():
+    from qml_colon.hardware.execution import _usage_seconds
+
+    assert _usage_seconds(_Job(metrics={"caller": "x"}, usage_raises=True)) is None
