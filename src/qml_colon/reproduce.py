@@ -55,6 +55,21 @@ CLAIM_SOURCES = {
     "nct_training": "artifacts/nct/training/metrics.json",
     "nct_quantum_evaluation": "artifacts/nct/quantum_evaluation.json",
     "transfer_analysis": "artifacts/analysis/transfer_analysis.json",
+    # Round 2 (openspec change fix-readout-light-cone).
+    "r2_control_b": "artifacts/round2/control_b.json",
+    "r2_lc_screening": "artifacts/round2/lc/screening.json",
+    "r2_nct_screening": "artifacts/round2/nct/screening.json",
+    "r2_lc_selection": "artifacts/round2/lc/selection.json",
+    "r2_nct_selection": "artifacts/round2/nct/selection.json",
+    "r2_lc_evaluation": "artifacts/round2/lc/test_evaluation.json",
+    "r2_nct_evaluation": "artifacts/round2/nct/test_evaluation.json",
+    "r2_lc_training": "artifacts/round2/lc/final/metrics.json",
+    "r2_nct_training": "artifacts/round2/nct/final/metrics.json",
+    "r2_hardware_analysis": "artifacts/round2/hardware/hardware_analysis.json",
+    "r2_selection_rules": "artifacts/round2/selection_rules.json",
+    # The pre-registration itself: thresholds quoted from its decision rules
+    # (e.g. design R7) trace to the document that fixed them.
+    "r2_design": "openspec/changes/fix-readout-light-cone/design.md",
 }
 
 # Claims are scanned strictly (2+ decimals: precise enough to be a real

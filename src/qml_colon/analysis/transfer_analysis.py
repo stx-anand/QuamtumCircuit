@@ -153,6 +153,20 @@ def analyse_arm(
             "drop": round(a - b, 6),
         }
 
+    # Information-matched capacity on components 0-2: what round 1's readout
+    # could see. Validation only -- no further test read. Linear, and the 27
+    # products of {1, sin, cos} that are exactly round 1's function class.
+    from sklearn.linear_model import LogisticRegression
+
+    from qml_colon.round2 import trig_basis
+
+    lin = LogisticRegression(max_iter=5000).fit(train_x[:, :3], train_y)
+    trig = LogisticRegression(max_iter=5000).fit(trig_basis(train_x), train_y)
+    capacity = {
+        "linear_validation_auc": round(auc(lin.predict_proba(val_x[:, :3])[:, 1], val_y), 6),
+        "trig27_validation_auc": round(auc(trig.predict_proba(trig_basis(val_x))[:, 1], val_y), 6),
+    }
+
     qa = auc(qv, val_y)
     qb, qb_low, qb_high, qb_below = auc_interval(qt, test_y, seed=seed, groups=test_groups)
     return {
@@ -186,6 +200,7 @@ def analyse_arm(
             "test_score_mean": round(float(qt.mean()), 6),
         },
         "classical": classical,
+        "capacity_components_0_2": capacity,
         "feature_shift_sd": {
             "train_to_validation": [round(v, 6) for v in shift_val],
             "train_to_test": [round(v, 6) for v in shift_test],
