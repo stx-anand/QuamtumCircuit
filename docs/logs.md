@@ -2263,3 +2263,85 @@ forking path design R2's non-goals exclude. Noted so that a modest final result
 can be read in its light, and as an obvious next experiment.
 
 Both 20-epoch final runs started at ~01:10–01:12 local.
+
+## 23. Round 2 result — the circuit transfers
+
+Final runs: `fm1a3q7` (RY encoding ×1, RealAmplitudes ×3, `Z` on qubit 7; 21 CX,
+32 weights, all 8 inputs inside the light cone), 20 epochs, promoted on
+validation ROC-AUC. **Zero test reads during training** on both. Each final model
+evaluated on its test split once, with the disclosure of design R6 attached.
+
+### 23.1 NCT-CRC — the external, patient-disjoint cohort (1,974 images)
+
+| | round 1 (Z on q0) | **round 2 (Z on q7)** | best classical (LR) |
+|---|---|---|---|
+| validation AUC | 0.7715 | **0.9654** (epoch 16) | 0.9789 |
+| **test ROC-AUC** | 0.5039 (weighted: 0.4501, inverted) | **0.9680**, 95% CI [0.9598, 0.9746] | 0.9815 |
+| P(AUC < 0.5) | 0.382 / 1.000 | **0.000** | — |
+| validation → test change | −0.268 | **+0.003** | +0.003 |
+| balanced accuracy, `<Z> > 0` | 0.4954 | 0.8025 [0.7878, 0.8169] | 0.9379 |
+| balanced accuracy, validation-calibrated (−0.0856) | 0.4957 | **0.8774** [0.8632, 0.8897] | — |
+
+**Against the pre-registered interpretation table (design R7): row 1.**
+Validation AUC 0.9654 ≥ 0.95 and test AUC 0.9680 ≥ 0.90: *round 1's failure is
+attributable to the readout — the circuit transfers once it can see its inputs.*
+
+The validation-to-test collapse that defined round 1 is gone; the round-2 circuit
+moves from validation to test the way the classical arms do.
+
+**What it does not show.** The circuit is still below its classical controls:
+AUC 0.968 against 0.982, calibrated balanced accuracy 0.877 against 0.938. No
+advantage claim, and the gap is outside the intervals.
+
+**Threshold placement matters here.** Test outputs are shifted (mean `<Z_0>`
+−0.114; validation −0.062), so the pre-declared zero threshold gives balanced
+accuracy 0.80 while the validation-calibrated threshold gives 0.88 on the same
+ranking. Unlike round 1 — where calibration bought nothing because there was no
+ranking — the boundary is now the limiting factor, and the calibration was
+fitted on validation only.
+
+**Training was unstable, as recorded beforehand (§22.3).** Validation AUC across
+20 epochs ranged 0.899–0.965 at lr 0.2; promotion on the best epoch protected the
+result. A lower learning rate is the obvious next experiment and was not run —
+it is not a searched dimension.
+
+### 23.2 LC25000 (1,474 images, 77 prototype groups)
+
+| | round 1 | **round 2** |
+|---|---|---|
+| validation AUC | 0.9926 | **0.9949** |
+| test ROC-AUC | 0.9875 | **0.9873**, CI [0.9719, 0.9972] (group-level) |
+| accuracy, `<Z> > 0` | — | 0.9145 [0.8674, 0.9551] |
+| accuracy, validation-calibrated | — | 0.9450 [0.9095, 0.9747] |
+
+As R7 expected: within 0.01 of round 1, because three components already carried
+the separation here. Best classical remains SVM at 0.9790 accuracy.
+
+### 23.3 Cross-checks
+
+- The transfer analysis re-derives each round-2 test AUC from the same fixed
+  model; AUC **and** interval are identical to the single evaluation
+  (LC25000's group-level, NCT-CRC's image-level), so it adds no new look.
+- Round 1's intervals reproduce exactly after the analysis gained group-level
+  resampling (applied only where groups have several members).
+- Largest shift the **round-1** circuit could see: **0.53 SD** (component 0) —
+  confirms the correction to the manuscript's 0.62 SD.
+- `transfer_auc.png` retitled: it had said "every arm except the quantum
+  circuit", which round 2 falsifies. Now "except round 1's quantum readout,
+  which saw 3 of its 8 inputs".
+
+### 23.4 What the project now claims
+
+1. On a leakage-controlled internal split, an 8-qubit hybrid classifier matches
+   its classical controls and runs on IBM Heron hardware with no measurable
+   degradation (round 1; hardware result to be re-measured for round 2).
+2. Round 1's apparent failure to transfer to an independent cohort was **not**
+   a property of quantum circuits or periodic readouts: its readout's light cone
+   covered 3 of 8 inputs, and those three components' relationship to the label
+   reverses across cohorts (control B: a linear model on them inverts too).
+3. With the readout moved so its light cone covers every input — one design
+   change, selected on validation under rules fixed in advance — the circuit
+   transfers to the external cohort at test AUC 0.968, close to but still below
+   its classical controls.
+
+Hardware (design R11) next.

@@ -30,10 +30,10 @@
 
 ## 6. Round 2: final models and evaluation
 
-- [ ] 6.1 Train each dataset's selected configuration for 20 epochs with coverage asserted complete; verify the promoted weights carry their sidecar and the run shows zero test reads
-- [ ] 6.2 Evaluate each final model on its test split once under design R6, with the disclosure attached; verify a second evaluation is refused
+- [x] 6.1 Train each dataset's selected configuration for 20 epochs with coverage asserted complete; verify the promoted weights carry their sidecar and the run shows zero test reads
+- [x] 6.2 Evaluate each final model on its test split once under design R6, with the disclosure attached; verify a second evaluation is refused
 - [x] 6.3 Run the round-1 mechanism control of design R8 and label it exploratory; verify the result is recorded with its pre-registered interpretation table
-- [ ] 6.4 Extend the transfer analysis with the round-2 arms and their coverage; verify all arms appear with validation and test AUC, intervals, and covariate shift on the features each model can see
+- [x] 6.4 Extend the transfer analysis with the round-2 arms and their coverage; verify all arms appear with validation and test AUC, intervals, and covariate shift on the features each model can see
 
 ## 7. Hardware (gated on a valid API key)
 
@@ -45,7 +45,7 @@
 
 ## 8. Record
 
-- [ ] 8.1 Generate the coverage dose-response figure (validation AUC against features covered, both datasets) and the updated transfer figure through the figure pipeline; verify regeneration from artifacts alone
+- [x] 8.1 Generate the coverage dose-response figure (validation AUC against features covered, both datasets) and the updated transfer figure through the figure pipeline; verify regeneration from artifacts alone
 - [ ] 8.2 Correct the manuscript: light cone, information-matched controls, the −0.53 SD shift on the features the round-1 circuit could see, round-2 results, the disclosure of R6, and the hardware trade-off; verify the claim-traceability check passes
 - [ ] 8.3 Update the study material (circuit, results, design decisions, findings, viva questions, glossary, code map) and the session log; verify every count quoted against the files
 - [ ] 8.4 Full verification: test suite, lint, secret scan, version check, and reproducibility validation all pass

@@ -53,7 +53,11 @@ def feature_shift(train: np.ndarray, other: np.ndarray) -> list[float]:
 
 
 def auc_interval(
-    scores: np.ndarray, labels: np.ndarray, n_boot: int = 2000, seed: int = DEFAULT_SEED
+    scores: np.ndarray,
+    labels: np.ndarray,
+    n_boot: int = 2000,
+    seed: int = DEFAULT_SEED,
+    groups: np.ndarray | None = None,
 ) -> tuple[float, float, float, float]:
     """Point AUC and a percentile bootstrap interval, plus P(AUC < 0.5).
 
@@ -70,8 +74,20 @@ def auc_interval(
 
     rng = np.random.default_rng(seed)
     draws = []
+    # D7: resample the independent unit. Where every image is its own group
+    # (NCT-CRC) that is the image, and the original image-level path is kept
+    # exactly so earlier intervals reproduce. Where groups have several members
+    # (LC25000 prototypes), whole groups are resampled together.
+    unique = None if groups is None else np.unique(np.asarray(groups).reshape(-1))
+    grouped = unique is not None and len(unique) < len(labels)
+    if grouped:
+        groups = np.asarray(groups).reshape(-1)
+        rows_by_group = {g: np.flatnonzero(groups == g) for g in unique}
     for _ in range(n_boot):
-        rows = rng.choice(len(labels), len(labels), replace=True)
+        if grouped:
+            rows = np.concatenate([rows_by_group[g] for g in rng.choice(unique, len(unique))])
+        else:
+            rows = rng.choice(len(labels), len(labels), replace=True)
         if len(np.unique(labels[rows])) < 2:
             continue
         draws.append(roc_auc_score(labels[rows], scores[rows]))
@@ -108,7 +124,7 @@ def analyse_arm(
     train_x, train_y, _ = data.access("train")
     val_x, val_y, _ = data.access("validation")
     # Evaluation stage: the test split opens deliberately.
-    test_x, test_y, _ = data.unsealed("test")
+    test_x, test_y, test_groups = data.unsealed("test")
 
     try:
         weights, model, provenance = load_model_for_weights(weights_path)
@@ -138,7 +154,7 @@ def analyse_arm(
         }
 
     qa = auc(qv, val_y)
-    qb, qb_low, qb_high, qb_below = auc_interval(qt, test_y, seed=seed)
+    qb, qb_low, qb_high, qb_below = auc_interval(qt, test_y, seed=seed, groups=test_groups)
     return {
         "dataset": name,
         "weights_path": str(weights_path),

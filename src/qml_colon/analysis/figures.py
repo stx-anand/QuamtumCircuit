@@ -338,11 +338,11 @@ def figure_transfer(transfer: dict, output: Path) -> Path:
         )
         # chr(10) rather than an escape: a two-line tick label without
         # fighting the quoting of whatever writes this file.
-        label = (
-            "quantum"
-            if variant == "pre-declared"
-            else "quantum" + chr(10) + variant
-        )
+        # Round 1 is the unnamed variant; say so, now that a round 2 exists.
+        label = "quantum" + chr(10) + {
+            "pre-declared": "round 1",
+            "weighted": "round 1, weighted",
+        }.get(variant, variant)
         entry["quantum"].append((label, arm["quantum"]))
 
     n_panels = len(panels)
@@ -430,8 +430,8 @@ def figure_transfer(transfer: dict, output: Path) -> Path:
         loc="lower left", fontsize=9, framealpha=0.95,
     )
     figure.suptitle(
-        "Validation predicts test for every arm except the quantum circuit "
-        "across cohorts",
+        "Validation predicts test for every arm except round 1's quantum readout, "
+        "which saw 3 of its 8 inputs",
         fontsize=12,
     )
     figure.tight_layout()
