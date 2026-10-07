@@ -46,6 +46,6 @@
 ## 8. Record
 
 - [x] 8.1 Generate the coverage dose-response figure (validation AUC against features covered, both datasets) and the updated transfer figure through the figure pipeline; verify regeneration from artifacts alone
-- [ ] 8.2 Correct the manuscript: light cone, information-matched controls, the −0.53 SD shift on the features the round-1 circuit could see, round-2 results, the disclosure of R6, and the hardware trade-off; verify the claim-traceability check passes
-- [ ] 8.3 Update the study material (circuit, results, design decisions, findings, viva questions, glossary, code map) and the session log; verify every count quoted against the files
-- [ ] 8.4 Full verification: test suite, lint, secret scan, version check, and reproducibility validation all pass
+- [x] 8.2 Correct the manuscript: light cone, information-matched controls, the −0.53 SD shift on the features the round-1 circuit could see, round-2 results, the disclosure of R6, and the hardware trade-off; verify the claim-traceability check passes
+- [x] 8.3 Update the study material (circuit, results, design decisions, findings, viva questions, glossary, code map) and the session log; verify every count quoted against the files
+- [x] 8.4 Full verification: test suite, lint, secret scan, version check, and reproducibility validation all pass

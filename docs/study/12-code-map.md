@@ -1,6 +1,6 @@
 # 12 — Code Map
 
-7,290 lines of implementation across 30 modules, 3,351 lines of tests across 13
+11,075 lines of implementation across 50 modules, 5,369 lines of tests across 26
 files. Every stage runs as `python -m qml_colon.<module>`.
 
 ## 12.1 Directory layout
@@ -76,11 +76,11 @@ for circuit structure, and `describe()` produces the manifest record.
 
 | file | lines | responsibility |
 |---|---|---|
-| `loop.py` | 364 | `train()`: TorchConnector binding, epoch subsampling, checkpointing with RNG state, budget projection and guard, best-validation selection. |
+| `loop.py` | 471 | `train()`: TorchConnector binding, epoch subsampling, checkpointing with RNG state, budget projection and guard, best-validation selection. |
 | `data.py` | 124 | `TrainingData` with the **sealed test split** — `access("test")` raises. Access log enables the zero-reads assertion. |
 | `benchmark.py` | 351 | Simulator throughput measurement; the GPU benchmark gate keyed by circuit signature; platform reporting. |
 | `tuning.py` | 166 | The reps sweep, recording every configuration rather than only the winner. |
-| `pipeline.py` | 179 | Full training run; adopts the sweep's choice and refuses a sweep run under a different encoding. |
+| `pipeline.py` | 253 | Full training run; adopts the sweep's choice and refuses a sweep run under a different encoding. |
 
 ### `hardware/` — IBM Quantum
 
@@ -89,7 +89,7 @@ for circuit structure, and `describe()` produces the manifest record.
 | `backends.py` | 260 | Least-busy device resolution; pinned-name validation; the `NoInstanceError` distinction between a bad key and a missing service instance. |
 | `subset.py` | 199 | The frozen 100-sample evaluation subset; class balance; group-leak validation; refuses alteration. |
 | `cost.py` | 207 | `CostEstimate`, `CostLedger`; the ceiling check that withholds a breaching submission. Calibrated constants with a safety factor. |
-| `execution.py` | 349 | PUB construction with parameter broadcasting; matched resilience arms; calibration capture; job records; `mitigation_lift()` refuses unpaired arms. |
+| `execution.py` | 368 | PUB construction with parameter broadcasting; matched resilience arms; calibration capture; job records; `mitigation_lift()` refuses unpaired arms. |
 | `plan.py` | 114 | The pre-declared analysis plan; cannot be re-declared; `require_predates()` enforces ordering. |
 | `campaign.py` | 245 | The driver. **Dry run by default**; `--submit` required to spend QPU time. |
 
@@ -97,18 +97,18 @@ for circuit structure, and `describe()` produces the manifest record.
 
 | file | lines | responsibility |
 |---|---|---|
-| `metrics.py` | 221 | The full metric set; `group_bootstrap()` — the D7 implementation; small-sample flagging; results table rendering. |
-| `baselines.py` | 214 | Three classical control arms; `assert_matching_inputs()` refuses mismatched feature or split hashes. |
-| `shot_noise.py` | 289 | The shot-noise bridge; margin analysis; exits non-zero when the margin fails. |
-| `hardware_analysis.py` | 385 | `paired_group_test()`; per-sample ideal/unmitigated/mitigated table; conclusive-versus-inconclusive verdicts; transpilation reporting. |
-| `figures.py` | 456 | All six figures and three tables, built from recorded artifacts only. |
+| `metrics.py` | 239 | The full metric set; `group_bootstrap()` — the D7 implementation; small-sample flagging; results table rendering. |
+| `baselines.py` | 223 | Three classical control arms; `assert_matching_inputs()` refuses mismatched feature or split hashes. |
+| `shot_noise.py` | 290 | The shot-noise bridge; margin analysis; exits non-zero when the margin fails. |
+| `hardware_analysis.py` | 388 | `paired_group_test()`; per-sample ideal/unmitigated/mitigated table; conclusive-versus-inconclusive verdicts; transpilation reporting. |
+| `figures.py` | 699 | All eight figures and three tables, built from recorded artifacts only. |
 
 ### Infrastructure
 
 | file | lines | responsibility |
 |---|---|---|
-| `manifest/store.py` | 271 | Content hashing, provenance links, atomic writes, two-way verification, credential redaction on save. |
-| `reproduce.py` | 310 | One command: regenerate, validate provenance both ways, trace claims, check the environment. Exits non-zero on any failure. |
+| `manifest/store.py` | 349 | Content hashing, provenance links, atomic writes, two-way verification, credential redaction on save. |
+| `reproduce.py` | 381 | One command: regenerate, validate provenance both ways, trace claims, check the environment. Exits non-zero on any failure. |
 | `credentials.py` | 155 | Environment or gitignored TOML; module-level secret registry; longest-first redaction. |
 | `secretscan.py` | 186 | Scans tracked files for committed credentials; `# pragma: allowlist secret` opt-out. |
 | `versioncheck.py` | 257 | Installed versions against the pins; accepts PEP 440 local build tags like `+cu130`. |
@@ -224,7 +224,7 @@ ranges; `fetch_segment()` downloads one range with retry and resume
 Exists because a single Zenodo connection ran at 0.68 MB/s -- 4.6 hours for the
 11.69 GB archive -- versus 5.2 MB/s over eight.
 
-### `src/qml_colon/data/nct_crc.py` (427 lines)
+### `src/qml_colon/data/nct_crc.py` (440 lines)
 
 NCT-CRC ingest for the binary TUM/NORM task.
 
@@ -258,7 +258,7 @@ balanced accuracy >= 0.85) and returns a decision record; `report()` renders it.
 A failing gate returns rather than raising -- it is a result to write up. Exit
 codes: 0 proceed, 2 clean stop, 1 could not evaluate.
 
-### `src/qml_colon/analysis/nct_evaluate.py` (282 lines)
+### `src/qml_colon/analysis/nct_evaluate.py` (337 lines)
 
 Evaluates the quantum arm on the external holdout, separating ranking quality
 (ROC-AUC, threshold-free) from threshold placement.
@@ -268,7 +268,7 @@ Reports both the pre-declared `<Z_0> > 0` rule and the calibrated one.
 Takes an `arm` name for its manifest entries (defaulting to the output file's
 stem), so evaluating a second arm cannot overwrite the first's record.
 
-### `src/qml_colon/analysis/transfer_analysis.py` (289 lines)
+### `src/qml_colon/analysis/transfer_analysis.py` (357 lines)
 
 The cross-dataset comparison behind the external-validation discussion: for each
 arm on each dataset, validation and test ROC-AUC, a bootstrap interval and
@@ -276,13 +276,13 @@ arm on each dataset, validation and test ROC-AUC, a bootstrap interval and
 training standard deviations. Exists because those numbers were first measured
 interactively and the claim tracer rejected them as unsourced.
 
-### `scripts/nct_weighted_arm.py` (75 lines)
+### `scripts/nct_weighted_arm.py` (77 lines)
 
 Runs the declared class-weighted arm (D13) into its own directory and manifest
 namespace. Refuses to run until the pre-declared arm has finished, since that
 arm is the baseline it is compared against.
 
-### `src/qml_colon/nct_validation.py` (126 lines)
+### `src/qml_colon/nct_validation.py` (128 lines)
 
 One-command driver: fetch -> ingest -> features -> gate -> (training, with
 `--train`). Each stage is skipped if its output exists, so it is safe to re-run.
@@ -311,7 +311,7 @@ LC25000 call site behaves identically.
 
 | File | Tests | Covers |
 |---|---|---|
-| `tests/test_nct_crc.py` | 20 | Split logic on synthetic records; the test-split guards |
+| `tests/test_nct_crc.py` | 23 | Split logic on synthetic records; the test-split guards |
 | `tests/test_nct_gate.py` | 18 | The decision rule, its boundary, degenerate arms, interval rendering |
 | `tests/test_fetch.py` | 29 | Segment coverage, resume accounting, assembly guards, MD5 |
 | `tests/test_nct_evaluate.py` | 13 | Balanced accuracy, threshold calibration, validation-only fitting |
@@ -320,8 +320,36 @@ LC25000 call site behaves identically.
 | `tests/test_artifact_namespacing.py` | 14 | Every record call is prefixed -- checked by parsing source |
 | `tests/test_claim_tracing.py` | 23 | Double rounding, section references, and that wrong values are still rejected |
 
-147 tests collected across these eight files (145 run by default; one needs the
+150 tests collected across these eight files (148 run by default; one needs the
 network and one needs the extracted dataset).
 
 The split and gate tests use synthetic records deliberately, so a bug could not
 survive until after a multi-hour download.
+
+---
+
+## Round-2 modules (added 2026-10-07/08)
+
+| file | lines | purpose |
+|---|---|---|
+| `quantum/coverage.py` | 165 | Light-cone analysis: which inputs, weights and CX gates can affect the readout. No data read. Training refuses an incomplete readout unless reproducing round 1 |
+| `quantum/provenance.py` | 145 | Every weights file gets a `.config.json` sidecar; every evaluator builds its circuit from it. Legacy weights → round-1 config, marked *inferred* |
+| `round2.py` | 510 | The pre-registered runner: rules record, stage A/B screening, selection rule, final training, single test evaluation, control B. Resumable, parallel-safe, wake lock |
+| `hardware/round2_campaign.py` | 229 | Round-2 hardware in R11 priority order, ceiling from IBM's live allowance |
+| `analysis/round2_hardware.py` | 188 | Ideal vs hardware for round 2, set against round 1 |
+
+Changed: `manifest/store.py` (cross-process lock and merge-on-save — two writers
+used to erase each other's records), `hardware/execution.py` (`arms` parameter;
+QPU usage accessor fixed), `training/pipeline.py` (coverage guard, config
+sidecar, resume), `analysis/nct_evaluate.py` (test-once guard, `P(AUC<0.5)`),
+`analysis/transfer_analysis.py` (round-2 arms, group-level intervals, capacity on
+components 0–2), `analysis/figures.py` (dose-response figure), `reproduce.py`
+(round-2 claim sources), `data/nct_crc.py` (strict counts now fail).
+
+| test file | tests | covers |
+|---|---|---|
+| `test_coverage.py` | 21 | the hand derivation for qubit 0; full coverage for qubit 7; the guard |
+| `test_provenance.py` | 15 | sidecar round-trip; legacy inference pinned to literals; wrong circuit refused |
+| `test_round2.py` | 17 | selection rule and every tie-break; rules declared once, drift refused |
+| `test_round2_hardware.py` | 14 | priority, live ceiling, deviation measures, usage accessor |
+| `test_manifest_concurrency.py` | 8 | three processes writing one manifest lose nothing |

@@ -34,35 +34,23 @@ derivation and the evidence for each number.
 | PCA variance retained | **48.47%** (LC25000: 50.31%) |
 | **Best classical, external holdout** | **0.9379 balanced accuracy**, CI [0.9258, 0.9488] (logistic regression) |
 | Day-1 gate (pre-declared >= 0.85) | **PASSED** |
-| **Quantum arm, external holdout** | **AUC 0.5039 — chance**, CI [0.4766, 0.5303] |
-| Quantum arm, validation | 0.7117 accuracy (best of 20 epochs), AUC 0.7715 |
-| **Secondary arm (D13, class-weighted)** | **AUC 0.4501 — below chance**, CI [0.4242, 0.4761] |
+| Quantum round 1, external holdout | AUC 0.5039 — chance (weighted arm 0.4501, inverted) |
+| **Cause** | **readout light cone: Z on qubit 0 saw 3 of 8 inputs** (§19) |
+| **Quantum round 2, external holdout** | **AUC 0.9680**, CI [0.9598, 0.9746] — transfers (§23) |
+| Round 2 on hardware | accuracy unchanged, deviation from ideal 2.3× round 1's (§24) |
 
-**Two findings, and the second is the important one.**
+**Three findings.**
 
-1. The 8-component representation **transfers across cohorts** — different
-   patients, institution, scanner and staining batch — at 0.9379 balanced
-   accuracy for the best classical arm. Down ~4 points from the internal split,
-   which is the measurable cost of domain shift.
-
-2. **The quantum arm does not transfer at all.** It matches its classical
-   controls on the internal split (0.9800 vs 0.9790) and falls to chance on the
-   external cohort (AUC 0.5039) while those same controls, on the same 8
-   features, hold at 0.94.
-
-Ruled out: validation leakage (classical arms share the split and lose nothing),
-the features (classical reaches 0.98 test AUC on them), circuit capacity (the
-same 24 parameters reach AUC 0.9926 on LC25000). Measured covariate shift is
-0.62 train-SD on NCT against 0.156 SD on LC25000.
-
-**The class-weighted arm sharpened this.** Its correction worked as derived
-(validation mean `<Z_0>` moved +0.192 -> -0.018) and transfer still failed — but
-*below* chance, with the whole bootstrap interval excluding 0.50, while scoring
-0.7671 on validation. An under-fitted model drifts *to* 0.50; it does not flip
-consistently. A sign inversion is what a periodic response predicts under
-covariate shift. **Supported, not established** — of two arms one inverts and
-one sits at chance, and neither reached the strong external fit the pre-declared
-decision table required. See §12.6, §14.3.
+1. The 8-component representation **transfers across cohorts** — 0.9379 balanced
+   accuracy for the best classical arm.
+2. The round-1 quantum arm **did not**, and the cause was structural: its
+   readout's light cone covered PCA components 0–2 only. A linear model on those
+   three components inverts on the external cohort too (control B, §20), so the
+   periodicity account first written up is **withdrawn**.
+3. With the readout moved to qubit 7 and the rest selected on validation under
+   rules recorded first (§19.6), **the circuit transfers**: test AUC 0.9680 on the
+   external cohort, still below classical (0.9815). On hardware the larger light
+   cone added noise but not errors (§24).
 
 ### Dataset and protocol
 
@@ -2415,3 +2403,50 @@ ledger could not let it overspend. Fixed: `job.usage()` first, the nested form a
 fallback, with tests built from the exact payload IBM returned. Both jobs were
 backfilled from IBM (110 s each), labelled as a backfill in the campaign files,
 ledger and manifest. Local ledger and IBM now agree: 220 s used.
+
+## 25. Study material and final verification (2026-10-08)
+
+### 25.1 What changed
+
+Every study document that still said "the quantum model does not transfer" or
+presented periodicity as the mechanism now carries round 2: `00-START-HERE`
+(paragraph, headline table, claims), `07` (round-2 hardware), `09` (round-1
+cause, stages A/B, finals, hardware), `10` (D14, readout on qubit 7), `12`
+(round-2 modules and tests), `14` (section I rewritten, section J hardware
+answer, the fourth sentence), `15` (§15.6b round 1 and its cause, new §15.6c
+round 2, §15.8, §15.10), the figure guide (figure 7 rewritten, figure 8 added,
+pitch, sentences, traps) and this log's glance header.
+
+Every number quoted was checked against the artifact it comes from before
+writing. Two that were not in the notes: LC25000 round-2 *balanced* accuracy
+0.9126 / 0.9445 (accuracy 0.9145 / 0.9450, as §23.2); round 1's hardware
+correlation 0.9992 (`round1_reference` in the round-2 hardware analysis).
+
+### 25.2 Counts recounted from the files
+
+The code map's per-file line counts dated from earlier snapshots. Fourteen were
+stale and are corrected (e.g. `figures.py` 456 → 699, `training/loop.py`
+364 → 471, `manifest/store.py` 271 → 349, `nct_evaluate.py` 282 → 337), as were
+its headline (now 11,075 lines / 50 modules; tests 5,369 lines / 26 files),
+`test_nct_crc.py` (20 → 23 tests) and the external-validation test total
+(147 → 150 collected, 148 run by default).
+
+### 25.3 Verification (task 8.4)
+
+| check | result |
+|---|---|
+| test suite | **488 passed**, 17 deselected (data, network, credentials) |
+| ruff | all checks passed |
+| secret scan | no credentials in tracked files |
+| version check | all pins match |
+| `reproduce --validate` | manifest valid both ways; every manuscript number traces; environment matches |
+
+`fix-readout-light-cone`: all tasks complete, change valid. Not archived — that
+merges its specs into the main specs and is left for an explicit decision.
+
+### 25.4 State
+
+Round 2 is complete and recorded. Hardware allowance this month: 380 s remaining;
+the round-2 mitigated LC25000 arm (estimate 606 s) does not fit and was not run.
+Nothing is pending that needs QPU time or the user's presence, except pushing to a
+remote, which needs a private repository URL.

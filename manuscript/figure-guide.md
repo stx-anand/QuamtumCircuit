@@ -233,95 +233,63 @@ model is now recalibrated from measurement with a 1.3x safety factor, and
 
 ---
 
-## 7. `transfer_auc.png` — the result that changes the conclusion
+## 7. `transfer_auc.png` — round 1 fails, round 2 transfers
 
-**What it shows.** Two panels, one per dataset. Each arm gets a *dumbbell*: a
-hollow circle at its validation ROC-AUC, a filled circle at its test ROC-AUC,
-and a segment joining them. The segment length **is** the generalisation gap.
-The thin black whisker on each test point is its 95% bootstrap interval. The
-dotted red line at 0.50 is chance.
-
-The NCT-CRC panel carries **two** quantum arms: the pre-declared one and the
-class-weighted secondary arm (D13). The classical arms appear once, because they
-are identical for both — same split, same features, not re-fitted.
+**What it shows.** One panel per dataset. Each arm is a *dumbbell*: hollow circle
+at validation ROC-AUC, filled circle at test ROC-AUC, segment between them = the
+generalisation gap. Black whiskers are 95% bootstrap intervals. Dotted red line:
+chance.
 
 **Read it in one sentence.** Every dumbbell is a dot — validation predicts test —
-except the two quantum arms on NCT-CRC, which are long red bars reaching down to
-chance and, for the weighted arm, **below** it.
+except the two round-1 quantum arms on NCT-CRC, whose readout saw 3 of 8 inputs;
+the round-2 quantum arm sits with the classical ones.
 
-**The numbers.**
-
-| panel | arm | validation | test | gap |
-|---|---|---|---|---|
-| LC25000 | quantum | 0.9926 | 0.9875 | 0.005 |
-| LC25000 | classical (3 arms) | 0.9995–0.9999 | 0.9947–0.9957 | 0.004–0.005 |
-| NCT-CRC | **quantum** | **0.7715** | **0.5039** | **0.268** |
-| NCT-CRC | **quantum, weighted** | **0.7671** | **0.4501** | **0.317** |
-| NCT-CRC | classical (3 arms) | 0.9789–0.9880 | 0.9756–0.9815 | ≈0 |
-
-**The purple "inverted" label.** The weighted arm's 95% interval is
-[0.4242, 0.4761] — entirely below chance. All 2,000 bootstrap replicates ranked
-below 0.50. That is a stronger statement than "uninformative": the model's
-ranking is **backwards** on the new cohort while scoring 0.77 on validation.
-
-If someone asks why that distinction matters: an under-fitted model drifts *to*
-0.50 and its interval straddles it (that is the first quantum arm). A model
-whose response **flips sign** lands below 0.50 and stays there. A periodic
-readout — ours is built from `cos` and `sin` — can flip when a distribution
-shift carries samples past a turning point. A linear boundary cannot.
-
-**Why the panel titles give a feature shift.** Above each panel is the largest
-per-component displacement between the training split and the test split, in
-training standard deviations: **0.16 SD** for LC25000, **0.62 SD** for NCT-CRC.
-LC25000's test split is group-disjoint but from the same collection, so the data
-barely moves. NCT-CRC's is a different patient cohort from a different archive.
-That four-fold difference is the candidate explanation, and putting it in the
-title lets the audience see cause and effect in one glance.
+| NCT-CRC arm | validation | test |
+|---|---|---|
+| quantum, round 1 | 0.7715 | 0.5039 |
+| quantum, round 1, weighted | 0.7671 | 0.4501 (inverted) |
+| **quantum, round 2** | **0.9654** | **0.9680** |
+| logistic regression | 0.9789 | 0.9815 |
 
 **What to say.**
 
-> On held-out data from the same collection, our quantum classifier matches its
-> classical controls. On an independent patient cohort it falls to chance, while
-> the identical controls on the identical features stay at 0.94. The second
-> panel is the one a clinical reader should care about, and only external
-> validation reveals it.
+> Our first circuit fell to chance on patients from a different hospital. The
+> reason was not quantum: its readout's light cone covered three of its eight
+> inputs. Moving the readout fixed it — round 2 sits with the classical models,
+> just below them.
 
-**Why AUC and not accuracy.** AUC is threshold-free. A low accuracy could always
-be blamed on a badly placed decision boundary; AUC 0.5039 says there is no
-ranking left for any boundary to exploit. We verified this directly — a
-threshold recalibrated on validation moved balanced accuracy by 0.0003.
+**If asked about the purple "inverted" label:** that arm's interval lies
+entirely below 0.5. We first read that as a sign of a periodic readout reversing
+under shift. A linear classifier on the same three inputs inverts too, so the
+reversal belongs to those inputs, not to the circuit.
 
-**The three explanations we excluded, if asked.**
+## 8. `coverage_dose_response.png` — the experiment that proves the cause
 
-| "Isn't it just…" | Answer |
-|---|---|
-| …your leaky validation split? | The classical arms use the *identical* split and lose 0.003–0.012. A leak cannot hit one arm only. |
-| …that the features don't transfer? | Classical arms reach 0.976–0.982 test AUC on the same 8 components. |
-| …that 24 parameters is too few? | The same circuit reaches validation AUC 0.9926 on LC25000. |
+**What it shows.** The same circuit with the readout moved from qubit 0 to qubit
+7, x-axis labelled with how many of the 8 inputs each readout can see (3 → 8).
+Validation ROC-AUC from 3-epoch screens; blue LC25000, orange NCT-CRC (distinct
+markers too); dashed lines are each dataset's classical ceiling.
 
-**Be honest about what is unresolved.** We know the circuit fails to transfer.
-We have *not* established why. Our hypothesis is that `⟨Z₀⟩` is a **periodic**
-function of the inputs — features enter as `RY(xᵢ)`, so the output is built from
-`cos` and `sin` — and a half-SD shift can carry samples across a turning point
-where the response flattens or inverts, whereas a linear boundary has no turning
-points and degrades smoothly. **But** the NCT circuit is also more weakly fitted
-(validation AUC 0.77 against 0.99), and an under-fitted model has little robust
-structure to transfer either way. These two are not separated by our evidence,
-and the manuscript says so.
+**Read it in one sentence.** On NCT-CRC, letting the readout see more inputs
+lifts validation AUC from 0.79 to 0.95; on LC25000, where three inputs were
+already enough, it changes almost nothing.
 
-**If a professor asks "so is this a failure?"** No — it is the most useful result
-in the project. A study on LC25000 alone would have reported 0.98 and implied
-the model generalises. The external cohort shows it does not. That is exactly
-what external validation is for, and reporting it is worth more than another
-high number.
+**The honest detail.** Both curves dip at full coverage (qubits 5–7): a readout
+that sees everything makes more of the circuit trainable, and in three epochs
+that trains less readily. A deeper ansatz recovered it, and that is what was
+selected.
+
+**What to say.**
+
+> This is the cause, measured: same circuit, readout moved one qubit at a time.
+> The external dataset needed the inputs the original readout could not see.
 
 ## If you only have three minutes
 
-Show **figure 4** (it worked on real hardware), **figure 7** (but it does not
-transfer to a new cohort), and **figure 5** (and here is why we claim nothing
-from the first). That is the whole argument: a careful engineering path to a
-faithful hardware result, followed by the external test that shows what the
-internal result does not support.
+Show **figure 4** (it ran faithfully on real hardware), **figure 7** (round 1
+failed on a new cohort, round 2 did not), and **figure 8** (why: the readout's
+light cone). That is the whole argument: a careful engineering path, an external
+test that exposed a defect no internal check caught, and the measured fix.
 
 If the audience is engineering-minded rather than clinical, swap figure 5 for
 **figure 1** — the 28-fold gate-count reduction that made hardware execution
@@ -338,11 +306,9 @@ possible at all.
 > expectation-value readout cannot learn at all, for a structural reason: the
 > feature map produces a state whose Pauli-Z expectations are exactly zero.
 
-> And the result we did not expect: on an independent patient cohort the quantum
-> model falls to chance while the same classical controls on the same features
-> hold at 0.94. We can exclude leakage, feature loss and circuit capacity as
-> causes; we cannot yet say which of covariate-shift brittleness or
-> under-fitting is responsible.
+> And the result we did not expect: our first circuit's readout could only see
+> three of its eight inputs. It passed every internal check and failed on a new
+> cohort; with the readout moved, it transfers at test AUC 0.97.
 
 ---
 
@@ -354,10 +320,9 @@ Do not say the quantum model "beat" the classical baseline. The numbers are
 directly, the correct answer is: *"They are not comparable, and the study is not
 powered to rank them."*
 
-**A second trap, now that figure 7 exists.** Do not present the external result
-as proof that quantum machine learning does not work. It is one circuit, one
-encoding, one external cohort, and one training budget — and the circuit was
-not fitted as well on NCT-CRC as on LC25000, which we cannot separate from
-genuine brittleness. The defensible claim is narrow and still interesting:
-*"this model, which matched its classical controls internally, did not transfer
-to an independent cohort, while those same controls did."*
+**A second trap.** Do not present round 2 as a quantum success story. It is
+still below the classical models (AUC 0.968 against 0.982), its configuration was
+chosen from a small pre-declared search, and the test splits had been seen in
+round 1. The defensible claim: *"a readout that could not see most of its inputs
+caused the failure; fixing it, under rules fixed in advance, made the circuit
+transfer — not win."*

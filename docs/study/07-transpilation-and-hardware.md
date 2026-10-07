@@ -325,4 +325,32 @@ and now *refuses* the same campaign at an estimated 752 seconds.
 **Design decisions:** D6 (backend resolution), D10 (entanglement)
 **Figures:** `figures/cost_audit.png`, `figures/circuit_cost.png`
 
+## Round 2 on hardware
+
+The corrected circuit (readout on qubit 7, RealAmplitudes ×3, 21 CX) ran on
+`ibm_kingston` in October under a plan declared before any job. Priority:
+LC25000 unmitigated, NCT-CRC unmitigated, LC25000 mitigated. The first two ran
+(110 QPU-seconds each); the mitigated arm was withheld by the budget gate, whose
+ceiling is now IBM's **live** remaining allowance (the round-1 ledger counted
+across months).
+
+| | round 1 LC25000 | round 2 LC25000 | round 2 NCT-CRC |
+|---|---|---|---|
+| CX gates in the light cone | 3 of 14 | 21 of 21 | 21 of 21 |
+| mean \|hardware − ideal\| | 0.0282 | 0.0644 | 0.0414 |
+| correlation with ideal | 0.9992 | 0.9994 | 0.9973 |
+| disagreements | 0 / 100 | 2 / 100 | 1 / 100 |
+| accuracy ideal → hardware | 0.98 → 0.98 | 0.91 → 0.91 | 0.79 → 0.78 |
+
+The light cone predicts this: every live gate can carry noise to the answer, and
+round 2 has seven times as many. Values got noisier; decisions did not change.
+Caveat: round 1 used `ibm_marrakesh` (two-qubit error 0.0019), round 2
+`ibm_kingston` (0.0012) — round 2 deviated more on the *better* device, which fits
+the account, but the comparison is not controlled.
+
+**A bug the run exposed.** QPU usage was never read back from IBM (an accessor
+mismatch with the runtime library), so the local cost ledger stayed at zero — in
+round 1 too. The live ceiling kept the budget gate correct; the accessor is fixed
+and the usage backfilled from IBM.
+
 **Next:** `08-statistics.md`

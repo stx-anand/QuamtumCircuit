@@ -386,3 +386,25 @@ cohort. See `15-external-validation.md` §15.6b.
 Selection note: D13 declared promotion on balanced accuracy, which peaked at
 epoch 4, while validation AUC peaked at epoch 9 (0.797). The declared metric was
 kept; switching to AUC selection after seeing this would have been post hoc.
+
+---
+
+## D14 — Readout on qubit 7 (round 2)
+
+**Decision.** Measure `Z` on qubit 7 — the end of the CX ladder — instead of
+qubit 0. Fixed by argument, not searched (OpenSpec change
+`fix-readout-light-cone`, R1).
+
+**Why.** `Z` on qubit 0 has a light cone of qubits 0–2: the classifier used 3 of
+8 inputs. `Z` travels from target to control through a CX, and the ladder is
+undone last gate first in the Heisenberg picture — the same direction — so `Z_7`
+reaches every qubit within one entangling layer. Same circuit, same gate count,
+all 8 inputs visible.
+
+**Trade-off accepted.** Every gate becomes live, so more hardware noise reaches
+the answer. Measured: deviation from ideal 2.3× larger, accuracy unchanged.
+
+**Selected with it, on validation only:** RealAmplitudes reps 3 (21 CX, 32
+weights), encoding reps 1, on both datasets independently.
+
+**Outcome.** NCT-CRC test AUC 0.5039 → **0.9680**; LC25000 unchanged (0.9873).

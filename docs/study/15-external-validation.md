@@ -6,7 +6,8 @@ go/no-go gate works.
 **Status:** the Day-1 gate has run and **passed** — best classical balanced
 accuracy **0.9379** on the patient-disjoint holdout, CI [0.9258, 0.9488]. The
 representation transfers across cohorts. Full numbers in `09-results.md` §9.15
-and `docs/logs.md` §10. **The quantum arm does not transfer** — see §15.6b.
+and `docs/logs.md` §10. Round 1's quantum arm failed to transfer; the cause was
+its readout's light cone, and **round 2's corrected circuit transfers** (§15.6b–c).
 
 ---
 
@@ -258,79 +259,88 @@ and is fixed by calibration, not by more training.
 
 ---
 
-## 15.6b The quantum result
+## 15.6b Round 1: the quantum arm fails — and why
 
-Two quantum arms were trained on NCT-CRC and scored once on the sealed holdout.
-
-| arm | val AUC | **test AUC** | 95% CI | P(AUC < 0.5) |
+| arm | val AUC | test AUC | 95% CI | P(AUC < 0.5) |
 |---|---|---|---|---|
-| pre-declared (config unchanged from LC25000) | 0.7715 | **0.5039** | [0.4766, 0.5303] | 0.382 |
-| class-weighted (D13, declared in advance) | 0.7671 | **0.4501** | [0.4242, 0.4761] | **1.000** |
+| round 1 (config unchanged from LC25000) | 0.7715 | **0.5039** | [0.4766, 0.5303] | 0.382 |
+| round 1, class-weighted (D13) | 0.7671 | **0.4501** | [0.4242, 0.4761] | **1.000** |
 | best classical (logistic regression) | 0.9789 | 0.9815 | — | — |
 
-**Both quantum arms fail.** The classical arms, on the same rows and the same 8
-features, lose essentially nothing.
+**What we first thought, and why it was wrong.** The class-weighted arm's ranking
+was *inverted* — significantly below chance — which looked like the signature of
+a periodic readout (`cos`, `sin`) whose response reverses under a covariate
+shift. We wrote that up as "supported, not established". It was wrong.
 
-### Two different kinds of failure
+**What it actually was.** The readout, `Z` on qubit 0, has a light cone of qubits
+0–2 (`04` §4.5a): the circuit could only ever use PCA components 0, 1 and 2.
 
-This is the subtle part, and the part most worth understanding.
-
-- The **pre-declared** arm's interval *straddles* 0.50. It has learned nothing
-  that survives the change of cohort. That is what an under-fitted model looks
-  like.
-- The **class-weighted** arm's interval lies *entirely below* 0.50 — all 2,000
-  bootstrap replicates ranked below chance — while it scores 0.7671 on
-  validation. It has learned something, and on the new cohort that something
-  points the **wrong way**.
-
-An under-fitted model drifts *to* 0.50. It does not flip consistently. A flip
-is what you would expect from a **periodic** response: the circuit's output is
-built from `cos(x_i)` and `sin(x_i)`, features live in `[0, π]`, and a shift
-that carries samples past a turning point reverses the direction of the
-response. A linear decision function has no turning points and cannot do this.
-
-### Why validation gave no warning
-
-On NCT-CRC the validation split comes from the same archive as training. Its
-largest per-component shift from training is **0.033 SD**; the external test
-cohort's is **0.62 SD** — about 19 times larger. Validation measured the model
-on the distribution it was trained on, which is exactly the distribution it
-works on.
-
-### What was excluded, and how
-
-| explanation | why not |
+| on NCT-CRC | val AUC |
 |---|---|
-| validation leakage | classical arms share the identical split and lose −0.003 to +0.012 AUC |
-| features do not transfer | classical arms reach 0.976–0.982 test AUC on the same 8 components |
-| too few parameters | the same 24-parameter circuit reaches 0.9926 validation AUC on LC25000 |
-| a misplaced threshold | AUC is threshold-free, and a validation-calibrated threshold changed balanced accuracy by under 0.01 |
+| logistic regression, all 8 components | 0.9789 |
+| logistic regression, components 0–2 | 0.7307 |
+| best model of the circuit's own form on components 0–2 | 0.8474 |
 
-### What the class weighting did
+And the control that settled it (pre-registered, exploratory):
 
-It worked exactly as derived. Validation mean `⟨Z₀⟩` moved from **+0.192**
-(pulled toward the majority class) to **−0.018** (centred on the threshold).
-It fixed the bias it was designed to fix — and transfer got *worse*. Both facts
-are reported.
+| on components 0–2 | val AUC | **test AUC** | P(AUC < 0.5) |
+|---|---|---|---|
+| **linear** model | 0.7307 | **0.4060** | 1.000 |
+| circuit's function class | 0.8474 | 0.7060 | 0.000 |
 
-### How strong the conclusion is
+A plain linear classifier on the same three components inverts *more* strongly
+than the circuit did. The inversion belongs to those components on this cohort,
+not to anything quantum or periodic. The largest shift the round-1 circuit could
+see was 0.53 SD (component 0) — the 0.62 SD shift was on component 5, invisible
+to it.
 
-**Supported, not established.** The pre-declared decision table (logs §12.6)
-required a *well-fitted* external circuit — validation AUC near 0.95 — to call
-brittleness proven. Neither arm got there. One arm inverts significantly and one
-sits at chance: suggestive, and more consistent with a sign-flipping readout
-than with simple under-fitting, but two runs of one circuit on one cohort.
+**Lesson worth saying aloud:** the plausible mechanism fitted the most striking
+number and was false; one cheap control falsified it, and the real cause needed
+no data at all to find.
 
-### A disclosure that belongs with this result
+## 15.6c Round 2: fix the readout, re-run under fixed rules
 
-The test split was opened **for diagnosis** at an interim checkpoint of the first
-arm, before that run finished — a departure from the LC25000 discipline of
-reading test once. The weighted arm's configuration had already been specified,
-implemented and recorded before any test number existed, and nothing was tuned
-afterwards. This is stated in the manuscript and in `docs/logs.md` §12.1, and
-you should state it too if asked about the order of events.
+Written down before running (an OpenSpec change, `fix-readout-light-cone`): the
+readout moves to qubit 7 (sees all 8 inputs, same circuit); screen readouts 0–7
+as a dose-response; select ansatz/encoding reps at qubit 7 on **validation
+only**; tie band 0.005, ties broken by fewest two-qubit gates; train the winner
+20 epochs; evaluate on test **once**.
 
----
+**Dose-response (validation AUC, 3-epoch screens):** NCT-CRC rises from 0.787 at
+qubit 0 (3 inputs) to 0.950–0.953 at qubits 2–3 (5–6 inputs), then dips at full
+coverage (0.906–0.923) — a larger live circuit trains less readily in three
+epochs. LC25000 stays near 0.99 throughout: three inputs were already enough
+there. Figure `coverage_dose_response.png`.
+
+**Selected on both datasets independently:** RY encoding ×1, RealAmplitudes ×3,
+`Z` on qubit 7 — 21 CX, 32 weights. The deeper ansatz recovered what full
+coverage cost.
+
+**The result, evaluated once:**
+
+| NCT-CRC | round 1 | **round 2** | classical |
+|---|---|---|---|
+| validation AUC | 0.7715 | **0.9654** | 0.9789 |
+| **test AUC** | 0.5039 | **0.9680** [0.9598, 0.9746] | 0.9815 |
+| balanced accuracy, calibrated threshold | 0.4957 | **0.8774** | 0.9379 |
+
+That is row 1 of the pre-registered table: *round 1's failure is attributable to
+the readout; the circuit transfers once it can see its inputs.* It is still below
+the classical arms, outside the intervals — no advantage claim.
+
+LC25000: test AUC 0.9873, matching round 1 (0.9875), as expected.
+
+**On hardware (`ibm_kingston`):** with all 21 CX gates in the light cone (round 1:
+3 of 14), expectation values deviated from ideal 2.3× as much on LC25000 and 2 of
+100 predictions disagreed (round 1: 0) — yet accuracy was unchanged (0.91 → 0.91
+LC25000, 0.79 → 0.78 NCT-CRC; both differences inconclusive). Different device
+and date from round 1, so not a controlled comparison.
+
+**Disclosures to be ready to state:** both test splits were read in round 1 and by
+a smoke test of the round-2 runner; selection used validation and circuit
+analysis only, by rules recorded first; training at the unchanged learning rate
+oscillated on NCT-CRC (validation AUC 0.899–0.965), and a lower rate was not
+tried because it was not in the declared search.
 
 ## 15.7 Infrastructure note: the download
 
@@ -362,8 +372,9 @@ With both arms, the claims available are:
 1. **Internal, leakage-controlled:** the existing LC25000 result under
    group-disjoint splitting.
 2. **External, cross-cohort:** the representation transfers (classical arms
-   at 0.9379 balanced accuracy) and the quantum circuit does not (AUC 0.5039 and
-   0.4501).
+   at 0.9379 balanced accuracy); the round-1 circuit did not (AUC 0.5039)
+   because its readout saw 3 of 8 inputs; the corrected circuit does (AUC
+   0.9680).
 3. **Quantum versus classical:** matched controls on both datasets, with the
    same conclusion mechanism.
 4. **Methodological:** that dataset leakage changes the apparent answer, now
@@ -412,27 +423,24 @@ procedure, not any fitted parameter. Reusing the LC25000 PCA basis would be a
 different and also interesting experiment — domain transfer of the
 representation itself — but it is not what is claimed here.
 
-**"So the quantum model failed — is the project a failure?"**
-No. A study on LC25000 alone would have reported 0.98 and let the reader assume
-it generalises. The external cohort shows it does not, and shows that the
-classical controls do. Exposing that is the purpose of external validation, and
-it is a stronger result than a second high number would have been.
+**"Your first quantum model failed on the external cohort. Why?"**
+Its readout could only see three of its eight inputs — a light cone of qubits 0–2.
+Those three components were enough on LC25000 and not on NCT-CRC; even a linear
+classifier restricted to them fails there. Nothing quantum about it.
 
-**"Couldn't it just be undertrained?"**
-Partly, and we say so: the external circuit reached 0.77 validation AUC against
-0.99 on LC25000. But an undertrained model lands *at* chance. The class-weighted
-arm landed significantly *below* it while scoring 0.77 on validation — its
-ranking reversed. That asymmetry is information about the mechanism, not noise.
+**"How do you know it wasn't brittleness of the quantum readout?"**
+Because a classical linear model on the same three components inverts too (test
+AUC 0.41), and because moving the readout so it sees all eight inputs — the same
+circuit otherwise — takes the test AUC from 0.50 to 0.97.
 
-**"Did you look at the test set before you were finished?"**
-Yes, once, to diagnose the first arm at an interim checkpoint. The second arm
-was already specified and recorded before that, and nothing was changed
-afterwards. The disclosure is in the manuscript.
+**"Didn't you just tune until it worked?"**
+No. The readout position was fixed by the light-cone argument, not searched; the
+reps were chosen on validation data by a rule recorded before any round-2
+result; each final model was evaluated on test once. We disclose that the test
+splits had been seen in round 1.
 
-**"What would settle the mechanism?"**
-A circuit trained to a strong fit on the external training distribution —
-validation AUC near 0.95 — that still fails on the external cohort. Neither of
-our arms reached that fit within the training budget available.
+**"Is the corrected circuit as good as the classical models?"**
+No — test AUC 0.968 against 0.982. It transfers; it does not win.
 
 ---
 

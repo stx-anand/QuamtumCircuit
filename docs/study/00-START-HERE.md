@@ -49,10 +49,16 @@ random train/test split, and we show how to split it correctly.
 
 Then we tested the whole pipeline on a **different hospital's patients**
 (NCT-CRC, patient-disjoint by publication). The classical baselines held at
-0.9379 balanced accuracy. **The quantum circuit fell to chance** (ROC-AUC
-0.5039), and a second, pre-specified quantum arm fell significantly *below*
-chance (0.4501) — its ranking inverted. That is the result that changes what
-the project can claim, and it is covered in `15-external-validation.md`.
+0.9379 balanced accuracy; **the quantum circuit fell to chance** (ROC-AUC 0.5039).
+
+Tracing why found the project's most important result: the circuit's readout
+(`Z` on qubit 0) has a **light cone of three qubits**, so the classifier only ever
+used 3 of its 8 inputs. That was enough on LC25000 and not on the new cohort —
+even a plain linear model on those three components fails there. We moved the
+readout to qubit 7, whose light cone covers all eight, wrote the selection rules
+down before running anything, and re-ran both datasets. **The corrected circuit
+transfers: test ROC-AUC 0.968** on the external cohort, close to but still below
+the classical 0.982. See `04` §4.5a and `15`.
 
 ## The headline numbers
 
@@ -70,24 +76,27 @@ the project can claim, and it is covered in `15-external-validation.md`.
 | Best classical baseline (SVM, full test split) | 0.9790 |
 | QPU time consumed | 468 s of a 600 s monthly budget |
 | **External cohort (NCT-CRC), 1,974 images** | |
-| Best classical, balanced accuracy | **0.9379** |
-| Quantum, ROC-AUC (pre-declared arm) | **0.5039** — chance |
-| Quantum, ROC-AUC (class-weighted arm) | **0.4501**, 95% CI [0.4242, 0.4761] — below chance |
+| Best classical: balanced accuracy / ROC-AUC | **0.9379** / 0.9815 |
+| Quantum round 1 (Z on q0, sees 3 inputs), ROC-AUC | 0.5039 — chance (weighted arm 0.4501, inverted) |
+| **Quantum round 2 (Z on q7, sees all 8), ROC-AUC** | **0.9680**, 95% CI [0.9598, 0.9746] |
+| Quantum round 2, balanced accuracy (validation-calibrated threshold) | 0.8774 |
+| Round 2 on hardware (`ibm_kingston`), accuracy ideal → hardware | 0.79 → 0.78 (NCT-CRC), 0.91 → 0.91 (LC25000) |
 
 ## What we claim, and what we do not
 
 **We claim:** an 8-qubit hybrid classifier executes on current IBM Heron
 hardware with no measurable degradation from ideal simulation, on a real medical
-imaging task, under a leakage-controlled protocol — **and that it does not
-transfer to an independent patient cohort**, while classical models on the same
-features do.
+imaging task, under a leakage-controlled protocol; that its original readout
+could see only 3 of its 8 inputs, which is why it failed on an independent patient
+cohort; and that with the readout corrected **it transfers to that cohort** (test
+AUC 0.968), still below its classical controls.
 
 **We do not claim:** quantum advantage, speedup, or better accuracy than
 classical methods. The quantum and classical numbers are measured on different
 sample sets, their confidence intervals overlap heavily, and the study is not
-statistically powered to rank them. Nor do we claim to know *why* the circuit
-fails to transfer: we have excluded three explanations and have evidence for a
-fourth, but have not established it.
+statistically powered to rank them. Externally the corrected circuit is below
+the classical models, outside the intervals. And we do not claim the round-2
+configuration is optimal: only what the pre-declared search could find.
 
 That restraint is deliberate and defensible. See `08-statistics.md` for why, and
 `14-viva-questions.md` for how to answer an examiner who pushes on it.

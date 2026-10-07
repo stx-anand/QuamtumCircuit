@@ -317,126 +317,84 @@ Two things worth saying out loud:
    stable across domains — a direct caution against over-reading small gaps
    between arms on one dataset, quantum included.
 
-### The quantum arm on the external cohort
+### The quantum arm on the external cohort — round 1
 
-Training: 20 of 20 epochs, configuration unchanged from LC25000, best epoch 11,
-best validation accuracy **0.7117**, 68.7 min wall time, **0 test reads during
-training**. Validation accuracy never left the 0.64–0.71 band and the loss
-oscillated between 0.77 and 0.85 after epoch 2.
+| arm | accuracy | balanced acc | **ROC-AUC** | 95% CI |
+|---|---|---|---|---|
+| quantum, `⟨Z₀⟩ > 0` | 0.5193 | 0.4954 | **0.5039** | [0.4766, 0.5303] |
+| quantum, class-weighted | 0.4357 | 0.4769 | **0.4501** | [0.4242, 0.4761] |
+| logistic regression | 0.9412 | 0.9379 | 0.9815 | — |
 
-On the sealed 1,974-image holdout:
+**Cause — the readout light cone.** `Z` on qubit 0 depends on PCA components 0–2
+only (6 of 24 weights, 3 of 14 CX live; `04` §4.5a). Capacity on those three
+components, validation AUC: LC25000 0.9930 linear (all 8: 0.9995); NCT-CRC 0.7307
+linear, 0.8474 in the circuit's function class (all 8: 0.9789). Largest shift the
+circuit could see: 0.53 SD (component 0).
 
-| arm | accuracy | 95% CI | balanced acc | F1 | **ROC-AUC** |
+**Control B (pre-registered, exploratory):** on NCT-CRC components 0–2, a linear
+model inverts on test (AUC 0.4060, CI [0.3810, 0.4313]); the circuit's function
+class holds at 0.7060 [0.6818, 0.7289]. The inversion is a property of those
+components, not of periodic readouts — the periodicity account is **withdrawn**.
+
+## 9.15b Round 2 — the corrected readout
+
+### Stage A: dose-response (validation AUC, 3-epoch screens, readout moved)
+
+| readout | inputs seen | LC25000 | NCT-CRC |
+|---|---|---|---|
+| q0 | 3 | 0.9925 | 0.7871 |
+| q1 | 4 | 0.9946 | 0.8683 |
+| q2 | 5 | 0.9929 | 0.9502 |
+| q3 | 6 | 0.9913 | 0.9533 |
+| q4 | 7 | 0.9964 | 0.9405 |
+| q5 | 8 | 0.9816 | 0.9155 |
+| q6 | 8 | 0.9785 | 0.9231 |
+| q7 | 8 | 0.9814 | 0.9055 |
+
+### Stage B: selection at qubit 7
+
+| encoding × ansatz reps | CX | weights | LC25000 | NCT-CRC |
+|---|---|---|---|---|
+| 1 × 1 | 7 | 16 | 0.9389 | 0.8857 |
+| 1 × 2 | 14 | 24 | 0.9814 | 0.9055 |
+| **1 × 3** | **21** | **32** | **0.9926** | **0.9636** |
+| 2 × 1 | 14 | 16 | 0.9394 | 0.8215 |
+| 2 × 2 | 21 | 24 | 0.9776 | 0.8570 |
+| 2 × 3 | 28 | 32 | 0.9829 | 0.9630 |
+
+Selected on both: **1 × 3 at qubit 7**. NCT-CRC via the tie-break (fewest CX).
+
+### Final models, test split evaluated once
+
+| | val AUC | test AUC | 95% CI | balanced acc `⟨Z⟩ > 0` | balanced acc calibrated |
 |---|---|---|---|---|---|
-| quantum, `⟨Z₀⟩ > 0` (pre-declared) | 0.5193 | [0.4975, 0.5410] | 0.4954 | 0.6057 | **0.5039** |
-| quantum, validation-calibrated `> +0.0741` | 0.4904 | [0.4671, 0.5132] | 0.4957 | 0.5377 | **0.5039** |
-| logistic regression | 0.9412 | [0.9301, 0.9509] | **0.9379** | 0.9529 | 0.9815 |
-| MLP | 0.9326 | [0.9220, 0.9433] | 0.9251 | 0.9466 | 0.9766 |
-| SVM (RBF) | 0.9225 | [0.9108, 0.9341] | 0.9175 | 0.9379 | 0.9756 |
+| **NCT-CRC round 2** | 0.9654 | **0.9680** | [0.9598, 0.9746] | 0.8025 | **0.8774** |
+| LC25000 round 2 | 0.9949 | 0.9873 | [0.9719, 0.9972] | 0.9126 | 0.9445 |
 
-**The quantum arm is at chance.** Balanced accuracy 0.4954, AUC 0.5039, with the
-accuracy interval straddling 0.50. Both threshold rules give the *identical* AUC
-by construction — which is the point of reporting it: there is no ranking left
-for a threshold to exploit.
+Pre-registered reading: **row 1** — the circuit transfers once it can see its
+inputs. Still below classical (0.9815 AUC, 0.9379 balanced accuracy).
 
-### The headline contrast
+### Round 2 on hardware (`ibm_kingston`, 110 QPU-s per arm)
 
-| | internal (LC25000) | external (NCT-CRC) |
-|---|---|---|
-| Quantum | **0.9800** accuracy, AUC 0.9875 | **0.5193** accuracy, **AUC 0.5039** |
-| Best classical | 0.9790 accuracy | 0.9412 accuracy, 0.9379 balanced |
-| | quantum matches its controls | **quantum fails; controls hold** |
+| | round 1 LC25000 | round 2 LC25000 | round 2 NCT-CRC |
+|---|---|---|---|
+| CX in light cone | 3 / 14 | 21 / 21 | 21 / 21 |
+| mean \|hw − ideal\| | 0.0282 | 0.0644 | 0.0414 |
+| disagreements | 0 / 100 | 2 / 100 | 1 / 100 |
+| accuracy ideal → hardware | 0.98 → 0.98 | 0.91 → 0.91 | 0.79 → 0.78 |
 
-### What has been ruled out
-
-| candidate explanation | evidence against |
-|---|---|
-| Validation leakage (one group per image) | the classical arms share the identical split; their val→test AUC drop is −0.003 to +0.012 |
-| The features do not transfer | classical arms reach 0.976–0.982 test AUC on the same 8 components |
-| The circuit lacks capacity | the identical 24-parameter circuit reaches validation AUC 0.9926 on LC25000 |
-
-### Covariate shift, measured
-
-Per-PCA-component shift between the split a model was fitted on and the split
-it is scored on, in training standard deviations:
-
-| arm | max \|shift\| | val AUC | test AUC | drop |
-|---|---|---|---|---|
-| quantum, LC25000 | **0.156 SD** | 0.9926 | 0.9875 | +0.005 |
-| quantum, NCT-CRC | **0.623 SD** | 0.7715 | 0.5039 | **+0.268** |
-| classical, NCT-CRC | 0.623 SD | 0.979–0.988 | 0.976–0.982 | ≈0 |
-
-LC25000's test split is group-disjoint but from the same collection, so its
-features barely move and the circuit transfers intact. NCT-CRC's test split is a
-different cohort from a different archive; its features move four times as far
-(+0.62 SD on component 5, −0.53 SD on component 0). Validation, drawn from the
-same archive as train, tracks train almost exactly — which is **why validation
-gave no warning**.
-
-### The proposed mechanism, and its open confound
-
-`⟨Z₀⟩` is a bounded, *periodic* function of the inputs: each feature enters as
-`RY(xᵢ)`, so the expectation is built from products of `cos(xᵢ)` and `sin(xᵢ)`.
-Features occupy `[0, π]`, so a half-SD shift can carry a sample across a turning
-point where the response flattens or inverts. A linear decision function has no
-turning points and degrades smoothly. That would make a trigonometric classifier
-structurally more brittle to covariate shift than a linear one on identical
-inputs — a claim about variational circuits generally, not about this dataset.
-
-**The confound, stated plainly:** the NCT circuit is *also* weakly trained
-(validation AUC 0.7715 against 0.9926 on LC25000). A model that never found a
-strong direction has nothing robust to transfer, which produces the same
-collapse for an ordinary reason.
-
-### The class-weighted secondary arm (D13)
-
-Declared before any test number existed. The correction worked exactly as
-derived — validation mean `⟨Z₀⟩` moved from **+0.192 to −0.018**, centred on the
-threshold — and transfer still failed:
-
-| arm | validation AUC | test AUC | 95% CI | P(AUC < 0.5) |
-|---|---|---|---|---|
-| pre-declared | 0.7715 | 0.5039 | [0.4766, 0.5303] | 0.382 |
-| class-weighted | 0.7671 | **0.4501** | **[0.4242, 0.4761]** | **1.000** |
-
-**Read the difference between those two rows carefully.** The pre-declared arm
-straddles 0.50 — indistinguishable from chance, which is what an under-fitted
-model gives you. The class-weighted arm sits **entirely below** 0.50: all 2,000
-bootstrap replicates ranked below chance, while the same model reaches 0.7671 on
-validation. Its ranking is not missing but **inverted** — signal with the wrong
-sign on the new cohort.
-
-That matters because **under-fitting predicts a drift to 0.50, not a consistent
-flip.** A sign inversion is precisely what the periodicity account predicts: a
-shift that carries samples across a turning point of `cos`/`sin` does not flatten
-the response, it reverses it.
-
-**How much this proves.** More than the first arm alone; less than a clean
-demonstration. One arm inverts significantly, one sits at chance, and neither
-reached the strong external fit (val AUC ~0.95) that the pre-declared decision
-table required to call brittleness established. Supported, not proven.
-
-**Exam point.** If asked "couldn't it just be undertrained?" — partly, and we say
-so. But an undertrained model lands *at* chance. One of our two arms lands
-significantly *below* it while scoring 0.77 on validation, and that asymmetry is
-information about the mechanism, not noise.
-
-**Exam point.** Asked "so does your quantum classifier work?", the defensible
-answer is: *on held-out data from the same collection, yes, and it matches its
-classical controls. On an independent patient cohort, no — it falls to chance
-while the same controls on the same features stay at 0.94. The second result is
-the one a clinical reader should care about, and only external validation
-reveals it.*
+More noise reaches the answer; the decisions don't change. Mitigated arm
+withheld by the budget gate. Different device and date from round 1.
 
 ## 9.16 Project scale
 
 | | |
 |---|---|
-| Source code | 9,438 lines across 45 modules |
-| Tests | 4,610 lines across 21 files |
-| Tests passing | **410** (427 collected; 17 need data, network or credentials) |
-| Recorded artifacts | 43, manifest verified in both directions |
-| Figures | 7, all regenerable from artifacts |
+| Source code | 11,075 lines across 50 modules |
+| Tests | 5,369 lines across 26 files |
+| Tests passing | **488** (505 collected; 17 need data, network or credentials) |
+| Recorded artifacts | 171, manifest verified in both directions |
+| Figures | 8, all regenerable from artifacts |
 | Datasets | 2 — LC25000 (internal) and NCT-CRC (external) |
 
 ---

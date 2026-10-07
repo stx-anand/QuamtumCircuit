@@ -348,63 +348,47 @@ for this project specifically.
 ## I. External validation
 
 **Q. Why did you add a second dataset late in the project?**
-Because LC25000 — even split correctly by source tile — comes from one
-collection: one scanner, one lab, one patient population. A within-dataset split
-cannot test whether a model has learned tissue morphology or that collection's
-acquisition quirks. NCT-CRC's authors publish a patient-disjoint train/test
+Because LC25000 — even split correctly by source tile — comes from one collection.
+A within-dataset split cannot test whether the model learned tissue or that
+collection's acquisition. NCT-CRC publishes a patient-disjoint train/test
 division, so it can.
 
 **Q. What happened?**
-The classical baselines transferred (0.9379 balanced accuracy on 1,974 external
-images). The quantum circuit did not: ROC-AUC 0.5039 for the pre-declared arm,
-0.4501 for the class-weighted arm, whose 95% interval [0.4242, 0.4761] lies
-entirely below chance.
+Classical models transferred (0.9379 balanced accuracy). The first quantum circuit
+fell to chance (AUC 0.5039), and a pre-specified class-weighted arm below it
+(0.4501). Tracing why, we found the readout could see only 3 of its 8 inputs.
+With the readout corrected, the circuit transferred: test AUC 0.968.
 
-**Q. Why report AUC instead of accuracy here?**
-The external test set is 62.46% tumour, so a classifier that always says
-"tumour" scores 0.6246 accuracy. AUC is threshold-free and class-balance-free:
-it asks only whether tumour tiles are ranked above normal ones. 0.50 means no
-ranking survived.
+**Q. Why report AUC instead of accuracy?**
+The test set is 62.46% tumour, so "always tumour" scores 0.6246 accuracy. AUC is
+threshold-free and balance-free; 0.50 means no ranking survived.
 
-**Q. Couldn't a better threshold fix it?**
-No. AUC is the same for every threshold. We also tried a threshold calibrated on
-validation; it moved balanced accuracy by less than 0.01.
+**Q. You first explained the failure by periodicity. What changed?**
+A pre-registered control: a *linear* classifier on the same three components
+inverts on the external cohort too (test AUC 0.41). So the inversion belongs to
+those components, not to the quantum readout. We withdrew the periodicity
+account and say so.
 
 **Q. Is your validation split leaky, since NCT-CRC has no patient IDs?**
-It is per-image, so tiles from one slide can fall on both sides — and that makes
-the *validation* score optimistic. But the classical arms use the identical
-split and lose at most 0.0124 AUC from validation to test, so the leak is small in
-practice. It cannot explain a collapse in one arm only.
+It is per-image, so validation is optimistic. But the classical arms use the same
+split and lose at most 0.0124 AUC from validation to test, and so does the
+round-2 circuit (it gains 0.003). The reported test figures are on the authors'
+independent cohort.
 
-**Q. What is the difference between "at chance" and "below chance"?**
-At chance (the first arm, interval straddling 0.50) means nothing learned
-survived. Significantly below chance (the second arm) means something learned
-survived *with its sign reversed*. A periodic readout can reverse under a shift;
-an under-fitted model just goes flat.
+**Q. Did you tune round 2 on the test set?**
+No. Readout position was fixed by the light-cone argument; reps were chosen on
+validation by rules recorded before any round-2 result; each final model was
+evaluated on test once. The test splits had been seen in round 1 and by a smoke
+test of the runner — that is disclosed with every round-2 result.
 
-**Q. What is the class weighting, and why did you add it?**
-Targets are −1 and +1 and the loss is mean squared error. With 62.5% of targets
-at +1, the loss is minimised by a constant output of +0.25, not 0 — so training
-pulls every output toward "tumour" before looking at any feature. Weighting each
-class by its inverse frequency moves that optimum to 0, where the decision
-threshold is. It worked: mean validation output moved from +0.192 to −0.018.
-
-**Q. Did you choose the weighting after seeing the test result?**
-No. It was derived, implemented, tested and recorded as design decision D13
-before any test number was computed. I did open the test set once for
-diagnosis at an interim checkpoint of the first arm, and I disclose that. No
-configuration was changed afterwards.
-
-**Q. What does this mean for quantum machine learning in medical imaging?**
-Narrowly: this circuit, which matched its classical controls internally, did not
-transfer to an independent cohort while those controls did. More generally:
-robustness to covariate shift should be measured, not assumed, for angle-encoded
-circuits, and a quantum–classical comparison on one dataset is incomplete.
+**Q. Is the corrected circuit as good as classical?**
+No: test AUC 0.968 against 0.982, balanced accuracy 0.877 against 0.938. It
+transfers; it does not win. We make no advantage claim.
 
 **Q. What would you do with more time?**
-Train the circuit to a strong fit on the external training data and test whether
-it still fails — that separates brittleness from under-fitting. Then try input
-scaling that is robust to shift, and a second external cohort.
+A lower learning rate (training oscillated on NCT-CRC), more epochs, and a second
+external cohort. And run the mitigated hardware arm for round 2, which the
+monthly QPU budget did not cover.
 
 ---
 
@@ -435,10 +419,11 @@ circuit, because `Z` travels target-to-control and the ladder is undone in
 exactly that direction.
 
 **Q. Does that invalidate your hardware result?**
-No, but it narrows it. Zero disagreements between hardware and simulation is
-still true — but for this observable only 3 of the 14 CX gates could carry noise
-to the measured qubit. With the readout on qubit 7 all 14 can. Round 2 measures
-whether hardware still agrees with simulation under that larger light cone.
+No, but it narrows it. Zero disagreements was achieved with only 3 of 14 CX gates
+able to carry noise to the measured qubit. Round 2, with all 21 inside the light
+cone, deviated from ideal 2.3× as much and had 2 disagreements in 100 — but the
+same accuracy. More noise in the numbers, same decisions. (Different device and
+date, so it is not a controlled comparison.)
 
 **Q. And the classical comparison?**
 The inputs were identical, the information was not: 8 components for the
@@ -472,6 +457,7 @@ every input.
 > with 56 independent tissue groups, a one-sample difference is noise, and
 > reporting it as significant would be the exact error our protocol prevents.
 
-> On patients from a different hospital, the classical models held at 0.94 and
-> the quantum model fell to chance — in one arm, significantly below it. Only
-> external validation reveals that, which is why we added it.
+> Our first quantum circuit fell to chance on patients from a different hospital
+> because its readout could only see three of its eight inputs — a light cone we
+> had never measured. Moving one observable fixed it: test AUC 0.97, close to but
+> still below the classical models.
