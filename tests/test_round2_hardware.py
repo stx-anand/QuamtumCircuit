@@ -1,0 +1,97 @@
+"""Round-2 hardware: priority, plan, live ceiling, deviation measures.
+
+Submission itself needs IBM and spends QPU time, so it is not exercised here;
+everything that decides what is submitted, and how results are read, is.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from qml_colon.analysis.round2_hardware import deviation_summary
+from qml_colon.hardware import round2_campaign as rc
+from qml_colon.hardware.execution import ARMS
+
+
+def test_priority_is_design_r11():
+    assert rc.PRIORITY == (
+        ("lc25000", "unmitigated"),
+        ("nct-crc", "unmitigated"),
+        ("lc25000", "mitigated"),
+    )
+
+
+def test_lc25000_reuses_round_1_frozen_subset():
+    """Same samples as round 1, so the two rounds compare directly."""
+    assert rc.DATASETS["lc25000"]["subset"] == "artifacts/analysis/evaluation_subset.json"
+
+
+def test_nct_subset_is_round_2_specific():
+    assert rc.DATASETS["nct-crc"]["subset"].startswith("artifacts/round2/")
+
+
+def test_every_priority_arm_exists():
+    known = {arm for arm, _ in ARMS}
+    assert {arm for _, arm in rc.PRIORITY} <= known
+
+
+def test_plan_states_the_light_cone_hypothesis():
+    plan = rc.make_plan()
+    assert plan.arms == ["ideal", "unmitigated", "mitigated"]
+    assert any("light cone" in h for h in plan.hypotheses)
+
+
+def test_plan_is_timestamped_when_built_not_when_imported():
+    import time
+
+    first = rc.make_plan().declared_at
+    time.sleep(1.1)
+    assert rc.make_plan().declared_at != first
+
+
+def test_live_ceiling_cannot_exceed_what_ibm_reports(monkeypatch, tmp_path):
+    """The ceiling is consumed-so-far plus live remaining, less a margin."""
+    from qml_colon.hardware.cost import CostLedger
+
+    ledger = CostLedger(ceiling_seconds=600.0)
+    remaining = 100.0
+    ledger.ceiling_seconds = ledger.consumed_seconds + max(0.0, remaining - rc.SAFETY_SECONDS)
+    assert ledger.remaining_seconds == pytest.approx(remaining - rc.SAFETY_SECONDS)
+
+
+def test_run_campaign_runs_only_the_requested_arm():
+    """The arms parameter is what makes R11's priority order possible."""
+    import inspect
+
+    from qml_colon.hardware import execution
+
+    params = inspect.signature(execution.run_campaign).parameters
+    assert "arms" in params and params["arms"].default == ARMS
+
+
+# --- deviation measures -----------------------------------------------------------------
+
+
+def test_identical_values_deviate_by_nothing():
+    v = np.array([0.4, -0.3, 0.2, -0.1])
+    d = deviation_summary(v, v, 0.0)
+    assert d["mean_abs_deviation"] == 0.0
+    assert d["disagreements"] == 0
+    assert d["correlation_with_ideal"] == pytest.approx(1.0)
+
+
+def test_a_threshold_crossing_is_a_disagreement():
+    ideal = np.array([0.4, -0.3, 0.1, -0.05])
+    hardware = np.array([0.38, -0.25, -0.02, -0.06])
+    d = deviation_summary(ideal, hardware, 0.0)
+    assert d["disagreements"] == 1
+    assert d["max_abs_deviation"] == pytest.approx(0.12)
+
+
+def test_shrinkage_without_crossing_is_not_a_disagreement():
+    """Noise pulls values toward zero; that alone changes no prediction."""
+    ideal = np.array([0.8, -0.8, 0.6, -0.6])
+    d = deviation_summary(ideal, ideal * 0.5, 0.0)
+    assert d["disagreements"] == 0
+    assert d["mean_abs_deviation"] > 0

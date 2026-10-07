@@ -441,6 +441,86 @@ def figure_transfer(transfer: dict, output: Path) -> Path:
     return output
 
 
+# Categorical slots 1-2 of the reference palette, validated (light surface,
+# worst CVD dE 24.7). Text stays in neutral ink; colour marks identity only.
+SERIES = {"lc25000": ("LC25000", "#2a78d6", "o"), "nct-crc": ("NCT-CRC", "#eb6834", "s")}
+INK, MUTED, SURFACE = "#1f1f1e", "#6b6a63", "#fcfcfb"
+
+
+def figure_coverage_dose_response(
+    screenings: dict, classical_ceiling: dict, output: Path
+) -> Path:
+    """Validation AUC as the readout moves down the ladder (round 2, stage A).
+
+    Moving the readout from qubit 0 towards the end of the CX ladder widens its
+    light cone from 3 to all 8 PCA components on an otherwise identical circuit.
+    One line per dataset; the dashed line is that dataset's classical ceiling
+    (logistic regression on all 8 components, validation AUC).
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    figure, axis = plt.subplots(figsize=(8.6, 4.8), facecolor=SURFACE)
+    axis.set_facecolor(SURFACE)
+
+    covered = None
+    for key, record in screenings.items():
+        label, colour, marker = SERIES[key]
+        rows = sorted(
+            (r for r in record["rows"] if "A" in r["stage"]),
+            key=lambda r: r["observable_qubit"],
+        )
+        qubits = [r["observable_qubit"] for r in rows]
+        scores = [r["score"] for r in rows]
+        covered = covered or {r["observable_qubit"]: len(r["features_seen"]) for r in rows}
+        axis.plot(qubits, scores, color=colour, linewidth=2, marker=marker,
+                  markersize=8, markeredgecolor=SURFACE, markeredgewidth=2,
+                  label=label, zorder=3)
+        axis.annotate(f"{label}  {scores[-1]:.4f}", xy=(qubits[-1], scores[-1]),
+                      xytext=(8, 0), textcoords="offset points", va="center",
+                      fontsize=9, color=INK, zorder=4,
+                      bbox={"boxstyle": "round,pad=0.15", "fc": SURFACE, "ec": "none"})
+        ceiling = classical_ceiling.get(key)
+        if ceiling is not None:
+            axis.axhline(ceiling, color=colour, linewidth=1, linestyle=(0, (4, 3)),
+                         alpha=0.8, zorder=2)
+            axis.annotate(f"classical, all 8 components: {ceiling:.4f}",
+                          xy=(-0.35, ceiling), xytext=(0, 4), textcoords="offset points",
+                          fontsize=8, color=MUTED)
+
+    axis.set_xticks(range(8))
+    axis.set_xticklabels([f"Z on q{q}\n{covered[q]} of 8" for q in range(8)],
+                         fontsize=8, color=INK)
+    axis.set_xlim(-0.4, 8.4)
+    axis.set_xlabel("readout qubit  /  PCA components inside its light cone",
+                    color=MUTED, fontsize=9)
+    axis.set_ylabel("validation ROC-AUC (3-epoch screen)", color=MUTED, fontsize=9)
+    axis.tick_params(colors=MUTED)
+    for spine in ("top", "right"):
+        axis.spines[spine].set_visible(False)
+    for spine in ("left", "bottom"):
+        axis.spines[spine].set_color("#d8d7d0")
+    axis.grid(axis="y", color="#e9e8e2", linewidth=0.8, zorder=0)
+    from matplotlib.lines import Line2D
+
+    axis.legend(
+        handles=[Line2D([], [], color=c, linewidth=2, marker=m, markersize=8, label=lab)
+                 for key, (lab, c, m) in SERIES.items() if key in screenings],
+        loc="lower right", frameon=False, fontsize=9, labelcolor=INK,
+    )
+    axis.set_title(
+        "Same circuit, readout moved: validation AUC as the light cone widens",
+        fontsize=11, color=INK, loc="left",
+    )
+    figure.tight_layout()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(output, dpi=200, facecolor=SURFACE)
+    plt.close(figure)
+    return output
+
+
 def table_cost_audit(audit: dict) -> str:
     """The cloud execution cost audit (roadmap Phase 4 deliverable)."""
     lines = [
@@ -553,6 +633,22 @@ def run(output_dir: Path | None = None, manifest_path: Path | None = None) -> di
     if transfer is not None:
         produced["transfer_auc"] = figure_transfer(
             transfer, output_dir / "transfer_auc.png"
+        )
+    # Round 2 stage A, once both datasets have been screened.
+    round2 = root / "artifacts" / "round2"
+    screening_paths = {"lc25000": round2 / "lc" / "screening.json",
+                       "nct-crc": round2 / "nct" / "screening.json"}
+    if all(path.is_file() for path in screening_paths.values()):
+        screenings = {k: _load(v, f"round-2 screening ({k})")
+                      for k, v in screening_paths.items()}
+        ceiling = {}
+        if transfer is not None:
+            for arm in transfer["arms"]:
+                key = {"LC25000": "lc25000", "NCT-CRC": "nct-crc"}.get(arm["dataset"])
+                if key:
+                    ceiling[key] = arm["classical"]["logistic_regression"]["validation_auc"]
+        produced["coverage_dose_response"] = figure_coverage_dose_response(
+            screenings, ceiling, output_dir / "coverage_dose_response.png"
         )
 
     tables_path = root / "manuscript" / "tables.md"

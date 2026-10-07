@@ -236,6 +236,22 @@ def run(
             )
         )
 
+    # Round 2 (openspec change fix-readout-light-cone): each dataset's selected
+    # full-coverage model, when its final run exists. Each weights file carries
+    # its own configuration, so these are scored with the round-2 circuit.
+    round2 = root / "artifacts" / "round2"
+    for label, tag, features_dir, split in (
+        ("LC25000 (round 2)", "lc", None, None),
+        ("NCT-CRC (round 2)", "nct", nct, nct / "split.json"),
+    ):
+        weights = round2 / tag / "final" / "quantum_weights.npy"
+        if weights.is_file():
+            print(f"[round 2] {label}")
+            arms.append(
+                analyse_arm(label, features_dir=features_dir, split_path=split,
+                            weights_path=weights, seed=seed)
+            )
+
     print()
     header = (
         f"{'dataset':<12} {'arm':<22} {'val AUC':>9} "
@@ -283,7 +299,8 @@ def run(
         seed=seed,
         upstream=[
             n
-            for n in ("quantum_weights", "nct_quantum_weights")
+            for n in ("quantum_weights", "nct_quantum_weights",
+                      "r2_lc_final_quantum_weights", "r2_nct_final_quantum_weights")
             if n in manifest.artifacts
         ],
     )

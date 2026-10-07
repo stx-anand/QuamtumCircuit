@@ -221,6 +221,7 @@ def run_campaign(
     submit: bool = False,
     subset_hash: str = "",
     weights_hash: str = "",
+    arms: tuple = ARMS,
 ) -> CampaignResult:
     """Plan and optionally execute both resilience arms.
 
@@ -237,7 +238,9 @@ def run_campaign(
 
     pub = build_pub(transpiled, observable, features, weights)
 
-    for arm, level in ARMS:
+    # Arms run in the order given and each is budget-checked after the previous
+    # one's usage is recorded, so an order is a priority (round-2 design R11).
+    for arm, level in arms:
         cost = estimate(arm, n_samples, shots, level)
         result.estimates.append(cost.as_row())
 
