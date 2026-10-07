@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qml-colon"
+version = "0.1.0"
+description = "Hybrid classical-quantum classifier for LC25000 colon histopathology, with IBM Quantum hardware evaluation"
+readme = "README.md"
+requires-python = ">=3.10"
+
+# Versions are pinned exactly. Reproducibility of published numbers depends on
+# it, and `python -m qml_colon.versioncheck` fails on any drift from this list.
+dependencies = [
+    # Held at 2.4.x deliberately. qiskit-ibm-transpiler declares
+    # qiskit>=1.4.2,<3.0.0 but imports the private path
+    # qiskit.synthesis.linear.linear_matrix_utils, which 2.5.x removed (the
+    # function moved to package level). On 2.5.2 the AI transpilation arm cannot
+    # import at all. 2.4.2 also matches the project roadmap's stated qiskit~=2.4.
+    # Verify `import qiskit_ibm_transpiler` before raising this.
+    "qiskit==2.4.2",
+    "qiskit-aer==0.17.2",
+    "qiskit-machine-learning==0.9.0",
+    # Capped below 0.46 by qiskit-serverless, which qiskit-ibm-transpiler
+    # depends on. Raising this pin without also raising qiskit-ibm-transpiler
+    # makes the environment unresolvable.
+    "qiskit-ibm-runtime==0.45.1",
+    "qiskit-ibm-transpiler==0.18.0",
+    "torch==2.13.0",
+    "torchvision==0.28.0",
+    "scikit-learn==1.9.0",
+    "numpy==2.5.2",
+    "scipy==1.18.0",
+    "pandas==3.0.5",
+    "matplotlib==3.11.1",
+    "pillow==12.3.0",
+]
+
+[project.optional-dependencies]
+# GPU statevector simulation. Linux-only: qiskit-aer-gpu publishes
+# manylinux_2_17_x86_64 wheels exclusively, so on Windows this resolves to
+# nothing and the marker keeps `pip install` from failing.
+#
+# Per design D2 this is opt-in and benchmark-gated. At 8 qubits (a 256-amplitude
+# statevector) cuStateVec launch overhead is expected to exceed the CPU cost of
+# the whole simulation, so installing this is not expected to help. Measure with
+# `python -m qml_colon.training.benchmark` before adopting it.
+gpu = [
+    "qiskit-aer-gpu==0.17.2; sys_platform == 'linux'",
+]
+dev = [
+    "pytest==9.1.1",
+    "pytest-cov==7.1.0",
+    "ruff==0.16.3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "slow: exceeds a few seconds; excluded from the default run",
+    "needs_dataset: requires the LC25000 images on disk",
+    "needs_credentials: requires IBM Quantum credentials",
+    "needs_network: requires outbound network access",
+]
+# Keep the default run fast and hermetic. CI runs the full set explicitly.
+addopts = "-m 'not slow and not needs_dataset and not needs_credentials and not needs_network'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

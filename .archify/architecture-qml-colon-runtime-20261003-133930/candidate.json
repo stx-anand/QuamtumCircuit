@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "qml-colon Runtime Architecture",
+    "output": ".archify/architecture-qml-colon-runtime-20261003-133930/qml-colon-runtime.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "lc25000",
+      "type": "external",
+      "label": "LC25000 Images",
+      "sublabel": "10,000 colon JPEGs, 768x768",
+      "tag": "kagglehub cache",
+      "pos": [
+        40,
+        210
+      ],
+      "size": [
+        150,
+        80
+      ]
+    },
+    {
+      "id": "groups_csv",
+      "type": "external",
+      "label": "LC25000-clean Grouping",
+      "sublabel": "published prototype clusters",
+      "pos": [
+        290,
+        60
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "creds",
+      "type": "security",
+      "label": "Credential Loader",
+      "sublabel": "env or gitignored TOML",
+      "tag": "redacted in logs",
+      "pos": [
+        840,
+        60
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "data_pipeline",
+      "type": "backend",
+      "label": "Data Foundation",
+      "sublabel": "ingest, group, freeze split",
+      "pos": [
+        290,
+        210
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "features",
+      "type": "backend",
+      "label": "Feature Pipeline",
+      "sublabel": "ResNet18 to PCA-8 to [0, pi]",
+      "tag": "CUDA",
+      "pos": [
+        570,
+        210
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "qnn",
+      "type": "backend",
+      "label": "Quantum Model",
+      "sublabel": "8 qubits, 24 weights, Z readout",
+      "pos": [
+        290,
+        440
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "trainer",
+      "type": "backend",
+      "label": "Hybrid Trainer",
+      "sublabel": "TorchConnector, parameter-shift",
+      "pos": [
+        570,
+        440
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "campaign",
+      "type": "backend",
+      "label": "Hardware Campaign",
+      "sublabel": "PUBs, 2 resilience arms",
+      "tag": "dry-run default",
+      "pos": [
+        840,
+        440
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "ibmq",
+      "type": "cloud",
+      "label": "IBM Quantum Heron",
+      "sublabel": "ibm_marrakesh, 156 qubits",
+      "tag": "metered QPU",
+      "pos": [
+        1150,
+        440
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "artifacts",
+      "type": "database",
+      "label": "Artifact + Provenance Store",
+      "sublabel": "artifacts/ with hashed manifest",
+      "pos": [
+        570,
+        670
+      ],
+      "size": [
+        180,
+        86
+      ]
+    },
+    {
+      "id": "analysis",
+      "type": "backend",
+      "label": "Analysis + Figures",
+      "sublabel": "group bootstrap, 6 figures",
+      "pos": [
+        290,
+        670
+      ],
+      "size": [
+        180,
+        86
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Local workstation - RTX 4060 GPU, CPU statevector simulator",
+      "wraps": [
+        "data_pipeline",
+        "features",
+        "qnn",
+        "trainer",
+        "campaign",
+        "artifacts",
+        "analysis"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Credential boundary - never committed, redacted before any write",
+      "wraps": [
+        "creds"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "IBM Quantum Platform - metered, 600 QPU-s per month",
+      "wraps": [
+        "ibmq"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "images-in",
+      "from": "lc25000",
+      "to": "data_pipeline",
+      "label": "10,000 images",
+      "variant": "emphasis"
+    },
+    {
+      "id": "grouping-in",
+      "from": "groups_csv",
+      "to": "data_pipeline",
+      "label": "506 groups",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "split-out",
+      "from": "data_pipeline",
+      "to": "features",
+      "label": "frozen split",
+      "variant": "emphasis"
+    },
+    {
+      "id": "features-out",
+      "from": "features",
+      "to": "trainer",
+      "label": "8-d features",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "circuit-in",
+      "from": "qnn",
+      "to": "trainer",
+      "label": "QNN circuit"
+    },
+    {
+      "id": "weights-out",
+      "from": "trainer",
+      "to": "campaign",
+      "label": "weights",
+      "variant": "emphasis"
+    },
+    {
+      "id": "token-in",
+      "from": "creds",
+      "to": "campaign",
+      "label": "IBM token",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "pubs-out",
+      "from": "campaign",
+      "to": "ibmq",
+      "label": "PUBs, expectations",
+      "variant": "emphasis"
+    },
+    {
+      "id": "train-record",
+      "from": "trainer",
+      "to": "artifacts",
+      "label": "weights, metrics",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "jobs-record",
+      "from": "campaign",
+      "to": "artifacts",
+      "label": "job records"
+    },
+    {
+      "id": "evidence-read",
+      "from": "artifacts",
+      "to": "analysis",
+      "label": "evidence"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Primary path",
+      "items": [
+        "Images to data foundation to features to trainer to campaign to Heron hardware",
+        "Each stage refuses to run against a stale upstream hash, so the chain cannot silently mix runs",
+        "The feature pipeline re-reads the raw images itself; only the split crosses from the data foundation"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Leakage control",
+      "items": [
+        "The 10,000 images derive from ~506 source tiles, so splits are disjoint at tile level, not image level",
+        "The split manifest is immutable: a different seed is refused rather than overwritten",
+        "The test split is sealed in code during training; a read raises instead of returning data"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Quantum model",
+      "items": [
+        "RY angle encoding, 1 rep; RealAmplitudes ansatz, 2 reps; both linear entanglement",
+        "Single-qubit Pauli-Z readout, 14 two-qubit gates, depth 13",
+        "The campaign rebuilds this identical circuit and refuses weights whose count does not match"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Spend controls",
+      "items": [
+        "Dry run is the default; submission needs an explicit flag",
+        "A batch that would breach the monthly ceiling is withheld and collected results are kept",
+        "Cost model recalibrated from measurement after it under-predicted one campaign by 13.3x"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Trust boundaries",
+      "items": [
+        "Credentials load from the environment or a gitignored file and are redacted before any manifest or log write",
+        "Only the campaign crosses into IBM Quantum; every other stage is local",
+        "The target device is resolved at run time by least-busy filter, never hardcoded"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Provenance",
+      "items": [
+        "All five pipeline stages record content hashes and upstream links into the shared store",
+        "Validation runs both ways: every entry resolves to a file, and every stored file has an entry",
+        "Figures and tables regenerate from recorded artifacts alone, with no retraining or resubmission"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Source map",
+      "items": [
+        "Data foundation: data/pipeline.py, data/ingest.py, data/grouping.py, data/splitting.py",
+        "Features: features/extract.py (frozen ResNet18), features/reduce.py (train-only PCA and scaling)",
+        "Quantum model: quantum/model.py (angle encoding, circuit, exact-precision QNN)",
+        "Trainer: training/loop.py, training/data.py (test-split seal)",
+        "Campaign: hardware/campaign.py, execution.py, cost.py, backends.py, subset.py, plan.py",
+        "Store and analysis: manifest/store.py, analysis/hardware_analysis.py, analysis/figures.py, reproduce.py"
+      ]
+    }
+  ]
+}

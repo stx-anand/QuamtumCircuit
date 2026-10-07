@@ -1,0 +1,57 @@
+# Artifacts are content-addressed outputs, regenerable from raw images.
+# Never commit them; the manifest under artifacts/manifest/ is the record.
+artifacts/
+
+# Raw dataset — large, redistributable only under its own license.
+data/raw/
+*.jpeg
+*.jpg
+*.png
+!manuscript/figures/*.png
+
+# Credentials — see src/qml_colon/credentials.py. Never commit.
+.env
+.env.*
+!.env.example
+credentials.local.toml
+*.qiskit-ibm.json
+.qiskit/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# All datasets, including the 12.5 GB NCT-CRC archives and their extracted
+# tiles under data/external/. Re-downloadable; never versioned.
+data/
+*.tif
+*.tiff
+*.zip
+
+# API key files as downloaded from IBM Cloud. The code reads credentials from
+# credentials.local.toml or the environment only; these must never be committed.
+APIs/
+apikey.json
+*apikey*.json
+
+# Executables and installers that are not part of the project.
+*.exe
+
+# Claude Code per-user settings (the shared commands and skills are versioned).
+.claude/settings.local.json
