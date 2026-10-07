@@ -408,6 +408,55 @@ scaling that is robust to shift, and a second external cohort.
 
 ---
 
+## J. The light cone (the question you most need to answer well)
+
+**Q. How many of your 24 parameters actually affect the output?**
+In round 1, six. The readout is `Z` on qubit 0, and under a linear CX ladder with
+two entangling layers its light cone covers qubits 0–2 only. The six weights in
+that cone are the only ones that can move the output. We measured it by
+perturbing each weight; we also derived it by hand.
+
+**Q. So your classifier used three of its eight features?**
+Yes — PCA components 0, 1 and 2. Scrambling any of components 3–7 changes the
+output by about `1e-15`. On LC25000 three components were enough (a classical
+model on them reaches 0.993), which is why it did not show up. On NCT-CRC they
+were not.
+
+**Q. How do you find a light cone?**
+Evolve the observable backwards — the Heisenberg picture, `U† Z U` — and track
+where it spreads. A CX copies `X` from control to target and `Z` from target to
+control. `Z` on qubit 0 only ever sits on a control, so it spreads one rung per
+entangling layer: two layers, qubits 0–2.
+
+**Q. Why did you pick qubit 0?**
+Honestly, it was the default and the light cone was never measured. It is the
+worst choice on a linear ladder. `Z` on qubit 7 sees every input on the same
+circuit, because `Z` travels target-to-control and the ladder is undone in
+exactly that direction.
+
+**Q. Does that invalidate your hardware result?**
+No, but it narrows it. Zero disagreements between hardware and simulation is
+still true — but for this observable only 3 of the 14 CX gates could carry noise
+to the measured qubit. With the readout on qubit 7 all 14 can. Round 2 measures
+whether hardware still agrees with simulation under that larger light cone.
+
+**Q. And the classical comparison?**
+The inputs were identical, the information was not: 8 components for the
+classical arms, 3 for the circuit. The fair, information-matched comparison is
+a classical model on components 0–2 — and on NCT-CRC a *linear* model there
+inverts on the external cohort (test AUC 0.41), which is also what explained
+round 1's failure, not anything quantum.
+
+**Q. What did you do about it?**
+Treated it as an error, not a footnote: wrote the fix and the selection rules
+down before running anything (an OpenSpec change with a timestamped design),
+moved the readout to qubit 7, re-ran both datasets choosing configurations on
+validation data only, and evaluated each final model on test once. The training
+stage now checks coverage automatically and refuses a readout that cannot see
+every input.
+
+---
+
 ## Three sentences to have ready
 
 > The interesting result is not that a quantum classifier reached 98% — a

@@ -253,7 +253,44 @@ true one — the same lesson as §11.1, learned again.
 
 ---
 
-## 11.9 What this record is for
+## 11.9 The readout light cone — the most consequential finding
+
+Found during an exploration of follow-up ideas, by asking whether the circuit
+actually used all eight features. It did not.
+
+| | round 1 (Z on qubit 0) |
+|---|---|
+| inputs that can affect the output | 3 of 8 (`x[0..2]`) |
+| weights that can affect the output | 6 of 24 |
+| CX gates that can affect the output | 3 of 14 |
+
+**Why it survived so long.** Every check the project had was about *correctness
+of the circuit as built*: gradients against finite differences, ranges,
+determinism, transpilation equivalence. None asked whether the circuit *used its
+inputs*. On LC25000 three components carried 0.993 of the 0.9995 AUC available,
+so the results looked right. The study documents even said the single-qubit
+readout depended on "the light cone feeding it" without measuring that light
+cone.
+
+**What it invalidated.** The information match of the classical controls; the
+"0.62 SD covariate shift" cited for the quantum arm (component 5, outside the
+cone; the largest visible shift is −0.53 SD on component 0); the
+periodicity-under-shift explanation of the external failure (control B: a linear
+model on components 0–2 inverts too); and the reps sweep, which had been run
+through the 3-feature bottleneck.
+
+**The general lesson.** Test what a model *depends on*, not only what it
+computes. A coverage check is now part of the training stage.
+
+**And a second defect it exposed.** Weight files did not record their circuit.
+Fixing the readout would have changed a default, and every evaluator — which
+rebuilt circuits from defaults — would have silently scored round-1 weights with
+the round-2 circuit. Configuration now travels with the weights, before any
+default was allowed to move.
+
+---
+
+## 11.10 What this record is for
 
 Four of these defects would have silently corrupted a published result:
 
