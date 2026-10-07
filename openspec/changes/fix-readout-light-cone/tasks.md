@@ -17,10 +17,10 @@
 
 ## 4. Round-2 runner
 
-- [ ] 4.1 Write the selection rules of design R2–R4 to a timestamped record before the first screening run; verify the record exists and predates every screening result
-- [ ] 4.2 Implement the resumable runner of design R12 (per-dataset processes, prefixed artifacts, skip-if-recorded, process-scoped wake lock); verify by interrupting and resuming a screening unit without repeating completed ones
-- [ ] 4.3 Assert zero test-split reads across all screening runs from the access record; verify in the runner's output
-- [ ] 4.4 Implement the R3 selection rule as a pure function over recorded scores; verify with tests covering the tie band and each tie-break
+- [x] 4.1 Write the selection rules of design R2–R4 to a timestamped record before the first screening run; verify the record exists and predates every screening result
+- [x] 4.2 Implement the resumable runner of design R12 (per-dataset processes, prefixed artifacts, skip-if-recorded, process-scoped wake lock); verify by interrupting and resuming a screening unit without repeating completed ones
+- [x] 4.3 Assert zero test-split reads across all screening runs from the access record; verify in the runner's output
+- [x] 4.4 Implement the R3 selection rule as a pure function over recorded scores; verify with tests covering the tie band and each tie-break
 
 ## 5. Round 2: screening and selection
 

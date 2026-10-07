@@ -88,6 +88,33 @@ def calibrate_threshold(
     return best_t, best_v
 
 
+def auc_below_chance(
+    scores: np.ndarray, labels: np.ndarray, groups: np.ndarray, n_boot: int, seed: int
+) -> float:
+    """Fraction of group-bootstrap replicates whose ROC-AUC falls below 0.5.
+
+    Resamples the same unit as the reported intervals (design D7): prototype
+    groups on LC25000, single images on NCT-CRC where every image is its own
+    group. 1.0 means the ranking is inverted, not merely uninformative.
+    """
+    from sklearn.metrics import roc_auc_score
+
+    scores = np.asarray(scores).reshape(-1)
+    labels = np.asarray(labels).reshape(-1)
+    groups = np.asarray(groups).reshape(-1)
+    unique = np.unique(groups)
+    rows_by_group = {g: np.flatnonzero(groups == g) for g in unique}
+    rng = np.random.default_rng(seed)
+    below = total = 0
+    for _ in range(n_boot):
+        rows = np.concatenate([rows_by_group[g] for g in rng.choice(unique, len(unique))])
+        if len(np.unique(labels[rows])) < 2:
+            continue
+        total += 1
+        below += roc_auc_score(labels[rows], scores[rows]) < 0.5
+    return below / total if total else float("nan")
+
+
 def forward(features: np.ndarray, weights: np.ndarray, model: QuantumModel) -> np.ndarray:
     """Exact expectation values for each row.
 
@@ -187,6 +214,8 @@ def run(
 
     quantum = {m.arm: m for m in metric_sets}
     auc = quantum["quantum_z_gt_0"].roc_auc
+    auc_interval = quantum["quantum_z_gt_0"].intervals.get("roc_auc")
+    p_below = auc_below_chance(test_scores, test_y, test_groups, n_boot, seed)
 
     baselines_path = Path(baselines_path or features_dir / "baselines.json")
     classical = []
@@ -206,6 +235,13 @@ def run(
         "threshold_calibrated_on": "validation",
         "validation_balanced_accuracy_at_calibrated": calibrated_val,
         "roc_auc_test": auc,
+        "roc_auc_test_ci": auc_interval.as_row() if auc_interval else None,
+        "roc_auc_test_prob_below_chance": p_below,
+        "bootstrap_unit": (
+            "prototype groups"
+            if len(np.unique(test_groups)) < len(test_groups)
+            else "images (one group per image)"
+        ),
         "score_stats": {
             "validation": {
                 "min": float(val_scores.min()),

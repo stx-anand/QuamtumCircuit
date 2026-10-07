@@ -69,6 +69,7 @@ def run(
     class_weighted: bool | None = None,
     selection_metric: str | None = None,
     allow_incomplete_coverage: bool = False,
+    resume: bool = False,
 ) -> dict:
     root = repo_root()
     output_dir = Path(output_dir or root / "artifacts" / "training")
@@ -137,6 +138,7 @@ def run(
         metrics_path=output_dir / "metrics.json",
         manifest_path=default_manifest_path(root),
         artifact_prefix=artifact_prefix,
+        resume=resume,
         progress=True,
     )
 

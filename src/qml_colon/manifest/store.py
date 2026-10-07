@@ -18,6 +18,8 @@ import hashlib
 import json
 import os
 import tempfile
+import time
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -93,6 +95,13 @@ class Manifest:
 
     def __init__(self, path: Path, root: Path | None = None) -> None:
         self.path = Path(path)
+        # Keys this instance has recorded. save() merges exactly these onto the
+        # document as it is on disk at save time, so two processes recording
+        # into one manifest -- the two datasets training in parallel -- cannot
+        # erase each other's records. Before this, save() wrote the snapshot
+        # taken at construction, and the later writer silently won.
+        self._dirty_entries: set[str] = set()
+        self._dirty_artifacts: set[str] = set()
         # Artifact paths are stored relative to `root` so a manifest stays valid
         # when the repository is cloned to a different location.
         self.root = Path(root) if root is not None else self.path.parent.parent
@@ -116,32 +125,51 @@ class Manifest:
         }
 
     def save(self) -> None:
-        payload = {
-            "manifest_version": MANIFEST_VERSION,
-            "updated_at": utc_now(),
-            "entries": self.entries,
-            "artifacts": {k: asdict(v) for k, v in self.artifacts.items()},
-        }
-        payload = redact_mapping(payload)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        with _manifest_lock(self.path):
+            # Merge onto the current document: whatever another process saved
+            # since this instance was constructed is kept, and this instance's
+            # own records win for the keys it recorded.
+            if self.path.is_file():
+                current = Manifest.__new__(Manifest)
+                current.path, current.root = self.path, self.root
+                current._load()
+                entries = {**current.entries}
+                artifacts = {**current.artifacts}
+            else:
+                entries, artifacts = {}, {}
+            entries.update({k: self.entries[k] for k in self._dirty_entries})
+            artifacts.update({k: self.artifacts[k] for k in self._dirty_artifacts})
+            self.entries, self.artifacts = entries, artifacts
 
-        # Atomic replace: an interrupted save must not leave a truncated
-        # manifest, which would look like missing provenance rather than a
-        # crash.
-        descriptor, temp_name = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp")
-        try:
-            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                json.dump(payload, handle, indent=2, sort_keys=True, default=str)
-            os.replace(temp_name, self.path)
-        except BaseException:
-            Path(temp_name).unlink(missing_ok=True)
-            raise
+            payload = {
+                "manifest_version": MANIFEST_VERSION,
+                "updated_at": utc_now(),
+                "entries": self.entries,
+                "artifacts": {k: asdict(v) for k, v in self.artifacts.items()},
+            }
+            payload = redact_mapping(payload)
+
+            # Atomic replace: an interrupted save must not leave a truncated
+            # manifest, which would look like missing provenance rather than a
+            # crash.
+            descriptor, temp_name = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp")
+            try:
+                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                    json.dump(payload, handle, indent=2, sort_keys=True, default=str)
+                os.replace(temp_name, self.path)
+            except BaseException:
+                Path(temp_name).unlink(missing_ok=True)
+                raise
+            self._dirty_entries.clear()
+            self._dirty_artifacts.clear()
 
     # --- recording -----------------------------------------------------------
 
     def record_entry(self, key: str, value: Any) -> None:
         """Record a non-file fact about the run."""
         self.entries[key] = redact_mapping({"v": value})["v"]
+        self._dirty_entries.add(key)
 
     def get_entry(self, key: str, default: Any = None) -> Any:
         return self.entries.get(key, default)
@@ -183,6 +211,7 @@ class Manifest:
             extra=extra or {},
         )
         self.artifacts[artifact_id] = record
+        self._dirty_artifacts.add(artifact_id)
         return record
 
     def resolve(self, artifact_id: str) -> Path:
@@ -249,6 +278,11 @@ class Manifest:
                 for path in store.rglob("*"):
                     if not path.is_file() or path.resolve() == self.path.resolve():
                         continue
+                    # Transient files of an in-progress save are not artifacts.
+                    if path.parent.resolve() == self.path.parent.resolve() and (
+                        path.name == _lock_path(self.path).name or path.suffix == ".tmp"
+                    ):
+                        continue
                     if path.resolve() not in recorded:
                         rel = path.relative_to(self.root)
                         issues.append(
@@ -256,6 +290,50 @@ class Manifest:
                         )
 
         return issues
+
+
+LOCK_TIMEOUT_SECONDS = 120.0
+LOCK_STALE_SECONDS = 300.0
+
+
+def _lock_path(manifest_path: Path) -> Path:
+    return Path(manifest_path).with_name("." + Path(manifest_path).name + ".lock")
+
+
+@contextmanager
+def _manifest_lock(manifest_path: Path):
+    """Cross-process exclusive lock around a manifest's read-merge-write.
+
+    An O_EXCL lock file works the same on Windows and POSIX. A lock older than
+    LOCK_STALE_SECONDS is assumed to belong to a crashed process and is broken;
+    a save takes milliseconds, so no live holder is that old.
+    """
+    lock = _lock_path(manifest_path)
+    deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+    while True:
+        try:
+            descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            try:
+                age = time.time() - lock.stat().st_mtime
+            except FileNotFoundError:
+                continue
+            if age > LOCK_STALE_SECONDS:
+                lock.unlink(missing_ok=True)
+                continue
+            if time.monotonic() > deadline:
+                raise ManifestError(
+                    f"timed out after {LOCK_TIMEOUT_SECONDS:.0f}s waiting for {lock}; "
+                    "if no other run is active, delete it"
+                ) from None
+            time.sleep(0.05)
+    try:
+        os.write(descriptor, str(os.getpid()).encode())
+        yield
+    finally:
+        os.close(descriptor)
+        lock.unlink(missing_ok=True)
 
 
 def default_manifest_path(root: Path | None = None) -> Path:
