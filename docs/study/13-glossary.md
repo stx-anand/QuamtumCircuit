@@ -86,6 +86,23 @@ takes to execute. Gates on disjoint qubits run in parallel and share a layer.
 **Entanglement topology.** Which qubit pairs are entangled. `full` = all pairs;
 `linear` = a chain `0–1, 1–2, …`.
 
+**Light cone (of an observable).** The gates, qubits and inputs that can
+influence a measurement — its causal past. Anything outside it can be removed
+without changing the expectation value, for every input and every weight. Round
+1's readout, `Z` on qubit 0, had a light cone of qubits 0–2: the model used 3 of
+its 8 inputs. See `04-quantum-circuit.md` §4.5a.
+
+**Heisenberg picture.** Evolving the observable backwards (`U† Z U`) instead of
+the state forwards. Makes light cones easy to trace by hand: follow where the
+operator spreads as each gate is undone.
+
+**Live parameter / live gate.** One that can change the model's output. Round 1:
+6 of 24 weights and 3 of 14 CX gates were live.
+
+**Readout coverage.** The set of input features inside the readout's light cone.
+Now checked automatically before training (`quantum/coverage.py`), and training
+refuses an incomplete readout unless told it is reproducing round 1.
+
 ---
 
 ## Measurement

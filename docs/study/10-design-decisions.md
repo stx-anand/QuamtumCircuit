@@ -110,6 +110,16 @@ measurement bases and more QPU time).
 scored AUC 0.52–0.55, which ruled the observable *out* as the cause of the
 training failure and pointed at the encoding.
 
+**What this decision missed, found later.** "One designated qubit" became qubit
+0 by default, and its light cone was never measured. On a linear CX ladder with
+`RealAmplitudes(reps=2)`, `Z` on qubit 0 reaches qubits 0–2 only: the classifier
+saw 3 of its 8 inputs, with 6 of 24 weights and 3 of 14 CX gates live. The
+decision was right about *which kind* of observable and wrong — by omission —
+about *where*. `Z` on qubit 7 keeps everything D4 wanted (one readout channel, a
+local observable) and sees all eight inputs, at the cost of putting all 14 CX
+gates inside the light cone. Round 2 (`fix-readout-light-cone`, R1) makes that
+change; see `04-quantum-circuit.md` §4.5a.
+
 ---
 
 ## D5 — Three estimator tiers with an explicit shot-noise bridge

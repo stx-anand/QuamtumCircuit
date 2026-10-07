@@ -59,8 +59,9 @@ the project can claim, and it is covered in `15-external-validation.md`.
 | quantity | value |
 |---|---|
 | Qubits | 8 |
-| Trainable quantum parameters | 24 |
-| Two-qubit gates in the final circuit | 14 |
+| Trainable quantum parameters | 24 — of which **6** can affect the round-1 output |
+| Two-qubit gates in the final circuit | 14 — of which **3** can affect the round-1 output |
+| PCA components the round-1 readout can see | **3 of 8** (light cone of Z on qubit 0; see `04` §4.5a) |
 | Circuit depth | 13 |
 | Validation accuracy (ideal simulator) | 0.9560 |
 | Hardware accuracy, unmitigated (100 samples) | 0.9800 |

@@ -15,8 +15,14 @@ building the circuit and inspecting it, not recalled.
 | Two-qubit gates | 14 |
 | Observable | `IIIIIIIZ` — Pauli-Z on qubit 0 |
 | Decision threshold | 0.0 |
+| **Inputs the readout can actually see** | **3 of 8 — `x[0]`, `x[1]`, `x[2]`** (section 4.5a) |
+| **Weights that can affect the output** | **6 of 24** |
+| **CX gates that can affect the output** | **3 of 14** |
 
-Built by `build_model()` in `src/qml_colon/quantum/model.py`.
+Built by `build_model()` in `src/qml_colon/quantum/model.py`. This is the
+round-1 circuit. The last three rows were discovered late, and they change how
+every round-1 result should be read; section 4.5a explains them, and round 2
+(`15-external-validation.md`) moves the readout so that all eight inputs count.
 
 ## 4.2 The actual circuit
 
@@ -220,6 +226,134 @@ random weights, threshold-free, no training:
 All three Z-basis observables were equally blind — under the **ZZ feature map**.
 Which points at the encoding, not the readout. That is section 4.7.
 
+## 4.5a The light cone of the readout — what the circuit can actually see
+
+**Read this section twice. It is the question an examiner who knows quantum
+circuits will ask, and the honest answer changes how the round-1 results read.**
+
+### The idea
+
+A measurement on one qubit can only be influenced by gates in its **causal
+past**: the gates that, tracing backwards from the measurement, connect to that
+qubit. That set is the observable's *light cone*. A gate outside it can be
+deleted without changing the expectation value at all, for any input and any
+weights.
+
+The section above already says a single-qubit `Z` "depends on one readout
+channel and the light cone feeding it". That was true and it was the whole
+point of choosing it — but nobody measured **how big** that light cone was.
+
+### Working it out by hand (the Heisenberg picture)
+
+Instead of evolving the state forwards, evolve the *observable* backwards:
+`⟨Z₀⟩ = ⟨ψ_in| U† Z₀ U |ψ_in⟩`. Two facts about a CX (control `c`, target `t`):
+
+- it copies `X` from control to target: `X_c → X_c X_t`
+- it copies `Z` from target to control: `Z_t → Z_c Z_t`
+- `Z` on the control and `X` on the target pass through unchanged
+
+`RealAmplitudes(reps=2)` with linear entanglement is three `RY` layers with two
+CX ladders between them, and each ladder applies `CX(0,1), CX(1,2), …, CX(6,7)`
+in that order. Going backwards, a ladder is undone **last gate first**:
+
+```
+   step backwards through the circuit          operator support of U†Z₀U
+   ─────────────────────────────────────────   ───────────────────────────
+   final RY layer: Z₀ → mix of Z₀, X₀           {q0}
+   ladder 2, undone CX(6,7) … CX(1,2):          {q0}      nothing touches q0
+            then CX(0,1): X₀ → X₀X₁             {q0,q1}
+   middle RY layer                              {q0,q1}
+   ladder 1, undone CX(6,7) … CX(2,3):          {q0,q1}   nothing touches q0,q1
+            then CX(1,2): X₁ → X₁X₂             {q0,q1,q2}
+            then CX(0,1)                        {q0,q1,q2}
+   first RY layer                               {q0,q1,q2}
+```
+
+The operator never reaches qubits 3–7. So **the model's output is a function of
+`x[0]`, `x[1]` and `x[2]` only** — PCA components 0, 1 and 2 — whatever the
+weights.
+
+The same tracing gives the live parameters: in the first `RY` layer only qubits
+0–2 matter, in the middle layer qubits 0–1, in the last layer qubit 0 — that is
+**6 weights**. And only **3 CX gates** carry the operator: `CX(0,1)` and
+`CX(1,2)` in ladder 1, `CX(0,1)` in ladder 2.
+
+### Measured, not just derived
+
+Scramble one input completely and see whether the output moves
+(`src/qml_colon/quantum/coverage.py` does this automatically now):
+
+| input scrambled | largest change in `⟨Z₀⟩` |
+|---|---|
+| `x[0]`, `x[1]`, `x[2]` | 0.3 – 1.9 |
+| `x[3]` … `x[7]` | about `1e-15` — floating-point noise |
+
+Identical for random weights, the LC25000 weights and the NCT-CRC weights.
+Removing each CX in turn confirms exactly three matter, and perturbing each
+weight confirms exactly six.
+
+### Where the readout sits decides everything
+
+Moving `Z` along the same chain, with the same circuit:
+
+| readout | inputs seen | live weights (of 24) |
+|---|---|---|
+| qubit 0 (round 1) | **3** | 6 |
+| qubit 1 | 4 | 8 |
+| qubit 2 | 5 | 10 |
+| qubit 3 | 6 | 12 |
+| qubit 4 | 7 | 14 |
+| qubit 5 | **8** | 16 |
+| qubit 6 | **8** | 17 |
+| qubit 7 (round 2) | **8** | 17 |
+
+Qubit 0 — the head of the ladder, and the default — is the **worst possible
+choice**. A readout on the last qubit sees every input because `Z` travels from
+target to control, and the ladder is undone in exactly that direction, so it
+crosses the whole chain in a single layer. Same 14 CX gates, same depth.
+
+### Why nobody noticed
+
+Because on LC25000 it did not matter. Logistic regression on components 0–2
+alone reaches 0.9930 validation AUC, all 8 components 0.9995, and the circuit
+reached 0.9926. Three components were enough, so the circuit looked as good as
+its classical controls. On NCT-CRC they are not enough: the best model of the
+circuit's own functional form on those three components reaches 0.8474, against
+0.9789 for all eight.
+
+### What it changes
+
+- "Matched classical controls on identical features": the **inputs** were
+  identical, the **information** was not — 8 components against 3. The
+  information-matched control is a classical model on components 0–2.
+- The hardware result: zero disagreements on a 14-CX circuit was, for this
+  observable, zero disagreements on an effectively 3-CX circuit. Device noise on
+  the other 11 gates could not reach the measured qubit. The result stands; its
+  meaning is narrower.
+- The external-validation failure: the circuit could not see five of the
+  components the classical arms used to transfer.
+
+### Trade-off to state, not hide
+
+Design D4 chose a single-qubit readout for **hardware survivability**, and a
+small light cone is part of why it survived. Moving the readout to qubit 7 lets
+the model see everything but puts all 14 CX gates inside the cone — more noise
+reaches the answer. Round 2 measures that trade-off on hardware rather than
+assuming it.
+
+### Likely examiner questions
+
+**"How many of your parameters actually do anything?"** — Six of 24 in round 1.
+All live parameters can be counted by tracing the observable backwards, and we
+measured it.
+
+**"Why qubit 0?"** — It was the default, and the light cone was not analysed. It
+is the worst choice on a linear ladder; qubit 7 sees all eight inputs on the same
+circuit. We found it late, fixed it, and re-ran.
+
+**"Doesn't a bigger light cone hurt on hardware?"** — Yes, that is the
+trade-off. Round 2 reports it.
+
 ## 4.6 How the configuration was chosen
 
 A sweep over feature-map and ansatz repetitions, each configuration trained to
@@ -245,6 +379,14 @@ Two things worth presenting from this table:
 2. **Encoding depth hurt.** Every `fm reps = 2` row underperforms its `fm reps =
    1` counterpart at equal ansatz depth. The extra encoding layer added gates and
    bought nothing.
+
+### A second caveat, found later
+
+This sweep measured every configuration through the qubit-0 readout, which sees
+only 3 of the 8 inputs (section 4.5a). Its conclusion that deeper encoding and
+re-uploading do not help was reached through that bottleneck and does not carry
+over to a readout that sees all eight. Round 2 re-sweeps the reps with the
+readout on qubit 7.
 
 ### An important caveat about this sweep
 
