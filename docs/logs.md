@@ -2183,3 +2183,83 @@ Both datasets started 2026-10-07 ~23:00 local as parallel processes
 (`python -m qml_colon.round2 run --dataset …`), logs in `logs/`. Each 3-epoch
 screen projects ~11 minutes under parallel load; 13 screens then a 20-epoch
 final run per dataset — roughly four hours.
+
+## 22. Round 2 — screening and selection (recorded before any round-2 test result)
+
+All 26 screening runs (13 per dataset) completed overnight; **zero test-split
+reads** across all of them, asserted by the runner from the access record.
+Settings as declared: 3 epochs, lr 0.2, seed 20260816, score = best epoch's
+validation ROC-AUC; NCT-CRC class-weighted, LC25000 not.
+
+### 22.1 Stage A — the coverage dose-response
+
+Same circuit (encoding reps 1, ansatz reps 2), readout moved along the ladder:
+
+| readout | features seen | live weights | LC25000 | NCT-CRC |
+|---|---|---|---|---|
+| q0 (round 1) | 3 | 6 | 0.9925 | 0.7871 |
+| q1 | 4 | 8 | 0.9946 | 0.8683 |
+| q2 | 5 | 10 | 0.9929 | 0.9502 |
+| q3 | 6 | 12 | 0.9913 | **0.9533** |
+| q4 | 7 | 14 | **0.9964** | 0.9405 |
+| q5 | 8 | 16 | 0.9816 | 0.9155 |
+| q6 | 8 | 17 | 0.9785 | 0.9231 |
+| q7 | 8 | 17 | 0.9814 | 0.9055 |
+
+Classical ceiling (logistic regression, all 8 components, validation AUC):
+LC25000 0.9995, NCT-CRC 0.9789.
+
+The qubit-0 rows reproduce round 1 exactly (0.9925 and 0.7871 — round 1's own
+epoch-0 values with the same seed), a free check that the pipeline did not drift.
+
+**Against the pre-declared prediction** ("on NCT-CRC, validation AUC rises with
+coverage, substantially from qubit 0 to qubits 5–7; on LC25000 roughly flat"):
+
+- NCT-CRC: the rise is real and large — 0.787 at 3 features to 0.950–0.953 at
+  5–6 features, +0.17. Qubits 5–7 (0.906–0.923) are well above qubit 0, so the
+  prediction holds as stated.
+- **But the curve is not monotone.** It peaks at 5–6 features and falls back at
+  full coverage, on **both** datasets (LC25000 0.996 at q4 → 0.979–0.982 at
+  q5–7). In a 3-epoch screen, a readout whose light cone spans the whole chain
+  — more live weights, a deeper effective circuit — trains less well. A
+  coverage-versus-trainability tension, reported as observed rather than
+  smoothed into the prediction.
+
+### 22.2 Stage B — selection at qubit 7
+
+| config | CX | weights | LC25000 | NCT-CRC |
+|---|---|---|---|---|
+| fm1 a1 | 7 | 16 | 0.9389 | 0.8857 |
+| fm1 a2 | 14 | 24 | 0.9814 | 0.9055 |
+| **fm1 a3** | **21** | **32** | **0.9926** | **0.9636** |
+| fm2 a1 | 14 | 16 | 0.9394 | 0.8215 |
+| fm2 a2 | 21 | 24 | 0.9776 | 0.8570 |
+| fm2 a3 | 28 | 32 | 0.9829 | 0.9630 |
+
+**Selected on both datasets, independently: `fm1a3q7`** — RY encoding ×1,
+RealAmplitudes ×3, `Z` on qubit 7; 21 CX, 32 weights.
+
+- LC25000: clear winner (0.9926; next 0.9829, outside the 0.005 band).
+- NCT-CRC: tied with `fm2a3q7` (0.9636 vs 0.9630); the declared tie-break —
+  fewest two-qubit gates — chose 21 CX over 28.
+
+The ansatz depth recovers what full coverage cost in stage A: on LC25000,
+0.9814 at reps 2 → 0.9926 at reps 3; on NCT-CRC 0.9055 → 0.9636, the best score
+of any configuration in either stage. Data re-uploading (fm2) did not help on
+either dataset — the round-1 sweep's conclusion survives, now measured with a
+readout that sees all eight inputs.
+
+### 22.3 An observation recorded before the final result
+
+NCT-CRC's selected configuration scored its best at **epoch 0** of the screen
+(0.9636 → 0.9610 → 0.9063), unlike LC25000's, which rose each epoch
+(0.9903 → 0.9924 → 0.9926). That suggests lr 0.2 — unchanged by design — is
+aggressive for the deeper full-coverage circuit on this cohort. The final run
+promotes its best validation epoch, so oscillation cannot make the reported
+model worse than its best; it may cap how high it gets.
+
+**Not acted on.** Changing the learning rate after seeing screens is exactly the
+forking path design R2's non-goals exclude. Noted so that a modest final result
+can be read in its light, and as an obvious next experiment.
+
+Both 20-epoch final runs started at ~01:10–01:12 local.

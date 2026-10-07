@@ -24,9 +24,9 @@
 
 ## 5. Round 2: screening and selection
 
-- [ ] 5.1 Run stage A (readout on qubits 0–7) on both datasets; verify 16 recorded screening runs with per-epoch validation AUC
-- [ ] 5.2 Run stage B (six configurations, readout on qubit 7) on both datasets, reusing the shared stage-A run; verify 10 additional recorded runs
-- [ ] 5.3 Apply the selection rule per dataset and record the decision with the scores it used; verify the record reproduces the selection
+- [x] 5.1 Run stage A (readout on qubits 0–7) on both datasets; verify 16 recorded screening runs with per-epoch validation AUC
+- [x] 5.2 Run stage B (six configurations, readout on qubit 7) on both datasets, reusing the shared stage-A run; verify 10 additional recorded runs
+- [x] 5.3 Apply the selection rule per dataset and record the decision with the scores it used; verify the record reproduces the selection
 
 ## 6. Round 2: final models and evaluation
 
