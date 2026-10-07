@@ -2424,7 +2424,7 @@ correlation 0.9992 (`round1_reference` in the round-2 hardware analysis).
 
 ### 25.2 Counts recounted from the files
 
-The code map's per-file line counts dated from earlier snapshots. Fourteen were
+The code map's per-file line counts dated from earlier snapshots. Fifteen were
 stale and are corrected (e.g. `figures.py` 456 → 699, `training/loop.py`
 364 → 471, `manifest/store.py` 271 → 349, `nct_evaluate.py` 282 → 337), as were
 its headline (now 11,075 lines / 50 modules; tests 5,369 lines / 26 files),
