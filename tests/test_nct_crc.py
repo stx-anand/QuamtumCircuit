@@ -221,3 +221,33 @@ def test_real_working_set_matches_published_counts():
     assert counts[nct_crc.TRAIN_SET][norm] == 8_763
     assert counts[nct_crc.TEST_SET][tum] == 1_233
     assert counts[nct_crc.TEST_SET][norm] == 741
+
+
+# --- strict counts fail, they do not just warn ----------------------------------
+
+
+def _fake_set(root, set_name, n_tum, n_norm):
+    for class_dir, n in (("TUM", n_tum), ("NORM", n_norm)):
+        d = root / set_name / class_dir
+        d.mkdir(parents=True)
+        for i in range(n):
+            (d / f"{class_dir}-X{i:04d}.tif").write_bytes(b"")
+
+
+def test_strict_count_mismatch_fails_the_stage(tmp_path):
+    """Previously printed a NOTE and carried on, while docs called it a hard stop."""
+    _fake_set(tmp_path, nct_crc.TEST_SET, n_tum=3, n_norm=2)
+    with pytest.raises(nct_crc.NCTError, match=r"TUM: found 3, expected 1233"):
+        nct_crc.ingest_set(tmp_path, nct_crc.TEST_SET, strict=True)
+
+
+def test_mismatch_names_every_class(tmp_path):
+    _fake_set(tmp_path, nct_crc.TEST_SET, n_tum=3, n_norm=2)
+    with pytest.raises(nct_crc.NCTError, match=r"NORM: found 2, expected 741"):
+        nct_crc.ingest_set(tmp_path, nct_crc.TEST_SET, strict=True)
+
+
+def test_non_strict_ingest_still_loads(tmp_path):
+    _fake_set(tmp_path, nct_crc.TEST_SET, n_tum=3, n_norm=2)
+    records = nct_crc.ingest_set(tmp_path, nct_crc.TEST_SET, strict=False)
+    assert len(records) == 5

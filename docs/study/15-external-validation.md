@@ -89,9 +89,15 @@ debris, lymphocytes, mucus, smooth muscle, stroma) are not extracted.
 These are read from each archive's own zip central directory, not quoted from
 the paper. That distinction caught a real error: an earlier draft recorded the
 test set as 1,235 TUM, a figure carried from the literature, which the archive
-contradicts by two files. `ingest_set(strict=True)` refuses to load when the
-observed count disagrees with the recorded constant, so the wrong number was a
-hard stop rather than a silent discrepancy.
+contradicts by two files. The error was caught by counting the archive's zip
+directory directly — `scripts/nct_count_archive.py`, which exits non-zero on a
+mismatch and was run before any GPU time was spent.
+
+**A correction worth knowing about.** These notes originally said that
+`ingest_set(strict=True)` itself refused to load on a count mismatch. It did not:
+it printed a note and carried on. The archive counter was the real guard. Strict
+mode has since been fixed to fail the stage, so the description is now true —
+but it was not true when the Day-1 run happened.
 
 **Exam point.** The test set is **62.46% TUM**. A classifier that answers "TUM"
 every time scores 0.6246 accuracy. This is why every metric on this dataset is

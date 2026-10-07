@@ -1,19 +1,19 @@
 ## 1. Weights provenance (before anything else moves)
 
-- [ ] 1.1 Write a `<weights>.config.json` sidecar and mirror the full model configuration into the weights' provenance entry whenever the training stage promotes weights; verify with a test that the sidecar round-trips to an identical configuration
-- [ ] 1.2 Add one loader that returns the configuration for a weights file — recorded if a sidecar exists, otherwise the round-1 configuration marked as inferred; verify both paths with tests
-- [ ] 1.3 Route every evaluator through the loader (`nct_evaluate`, `transfer_analysis`, `shot_noise`, `hardware_analysis`, `hardware/campaign`) and report the configuration used; verify with a test that weights recorded under a qubit-7 configuration are scored with a qubit-7 circuit, and that round-1 outputs reproduce unchanged
-- [ ] 1.4 Refuse evaluation when the stored weight count does not match the configuration's parameter count, reporting both; verify with a test
+- [x] 1.1 Write a `<weights>.config.json` sidecar and mirror the full model configuration into the weights' provenance entry whenever the training stage promotes weights; verify with a test that the sidecar round-trips to an identical configuration
+- [x] 1.2 Add one loader that returns the configuration for a weights file — recorded if a sidecar exists, otherwise the round-1 configuration marked as inferred; verify both paths with tests
+- [x] 1.3 Route every evaluator through the loader (`nct_evaluate`, `transfer_analysis`, `shot_noise`, `hardware_analysis`, `hardware/campaign`) and report the configuration used; verify with a test that weights recorded under a qubit-7 configuration are scored with a qubit-7 circuit, and that round-1 outputs reproduce unchanged
+- [x] 1.4 Refuse evaluation when the stored weight count does not match the configuration's parameter count, reporting both; verify with a test
 
 ## 2. Readout coverage
 
-- [ ] 2.1 Implement the coverage analysis of design R10 (features, weights, two-qubit gates); verify against the hand derivation for qubit 0 (features {0, 1, 2}, 6 of 24 weights, 3 of 14 CX) and full coverage for qubit 7
-- [ ] 2.2 Test that the analysis is deterministic and reads no dataset
-- [ ] 2.3 Record coverage in the training stage's run record before the first epoch, and refuse an incomplete readout unless `allow_incomplete_coverage` is set; verify refusal, opt-in, and the recorded unseen features with tests
+- [x] 2.1 Implement the coverage analysis of design R10 (features, weights, two-qubit gates); verify against the hand derivation for qubit 0 (features {0, 1, 2}, 6 of 24 weights, 3 of 14 CX) and full coverage for qubit 7
+- [x] 2.2 Test that the analysis is deterministic and reads no dataset
+- [x] 2.3 Record coverage in the training stage's run record before the first epoch, and refuse an incomplete readout unless `allow_incomplete_coverage` is set; verify refusal, opt-in, and the recorded unseen features with tests
 
 ## 3. Carried-over fix from `add-hybrid-qml-colon-classifier`
 
-- [ ] 3.1 Make the NCT-CRC strict count check fail on a mismatch, as that change's data-pipeline spec requires; verify with a test, and correct the two documents that described the old behaviour as a hard stop
+- [x] 3.1 Make the NCT-CRC strict count check fail on a mismatch, as that change's data-pipeline spec requires; verify with a test, and correct the two documents that described the old behaviour as a hard stop
 
 ## 4. Round-2 runner
 

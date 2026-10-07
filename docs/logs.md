@@ -1116,6 +1116,9 @@ that archive extracts.
 
 This matters beyond tidiness: `ingest_set(strict=True)` refuses to load when the
 count disagrees, so a wrong constant is a hard stop, not a silent drift.
+**[Corrected 2026-10-07: this was false when written. Strict mode printed a NOTE
+and continued; the actual guard was `scripts/nct_count_archive.py`. Strict mode
+now fails the stage — see §19.]**
 
 Majority-class rate on the test set is **0.6246** (always-TUM). Accuracy alone
 would make a degenerate classifier look passable, which is why the gate below
@@ -1253,7 +1256,8 @@ python -m qml_colon.analysis.nct_gate
 ### 9.11 Open risks
 
 - **Training counts unverified.** 14,317 / 8,763 come from the paper. If the
-  archive disagrees, `ingest_set(strict=True)` stops the run; fixing it is a
+  archive disagrees, `ingest_set(strict=True)` stops the run **[corrected
+  2026-10-07: it did not at the time — see §19]**; fixing it is a
   one-line constant change, as it was for the test set.
 - **Validation score will be optimistic.** No patient grouping is possible
   within the training pool (§9.3). Model selection may be mildly over-fitted to
