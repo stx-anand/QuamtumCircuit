@@ -2630,3 +2630,67 @@ Decision rule on the fitted scale, fixed now:
 
 Exploratory: outside R11 and the addendum, reported as such. Its record is
 `diagnostic_lc_layout_control.json`, which the round-2 analysis does not read.
+
+### 28.6 Control result: the qubits, not the mitigation
+
+Job `db3p1o2mb58s73885e40`, teammate account, 12:47–12:49Z, 110 s, resilience 0 on
+`[0, 1, 2, 3, 16, 23, 22, 21]`. Kept **0.435** of the ideal signal, at most 0.55 —
+by the rule declared in §28.5, the loss belongs to **the qubits or the day**;
+mitigation is cleared.
+
+| LC25000, `ibm_kingston` | qubits | kept | mean \|hw − ideal\| | disagreements | accuracy |
+|---|---|---|---|---|---|
+| resilience 0, Oct 7 | `[55, 59, 75, 74, 73, 79, 93, 94]` | 0.850 | 0.0644 | 2 | 0.91 |
+| resilience 0, Oct 8 (control) | `[0, 1, 2, 3, 16, 23, 22, 21]` | 0.435 | 0.2382 | 3 | 0.94 |
+| resilience 2, Oct 8 | same | 0.496 | 0.2122 | 2 | 0.93 |
+
+On the same qubits, mitigation lowered the deviation from 0.2382 to 0.2122 (11%;
+round 1: 35%), with no detectable change in accuracy (−0.01, CI [−0.0326, 0.00],
+p 0.698). From the job's records (`zne_internals_lc_mitigated.json`), the signal
+kept was 0.467 at noise factor 1, 0.408 at 3 and 0.365 at 5; the exponential
+extrapolation took it to 0.496.
+
+The NCT-CRC unmitigated run of Oct 7, on the same qubits as LC25000's, kept 0.851
+(LC25000: 0.850). Different model, different inputs, same attenuation: it
+belongs to the qubits.
+
+The calibration snapshot did not flag the poorer chain. Mean two-qubit error was
+0.00135 against 0.00121, and its one outlier was qubit 22's T1 of 64 µs.
+
+**Consequences.**
+- The round-1 vs round-2 hardware comparison (deviation 2.3×) is confounded by
+  qubit placement as well as by device and date. The manuscript now says so.
+- Mitigation should be compared only on the same qubits.
+
+### 28.7 Amendment 2 (design R11), declared before arm 4
+
+Arm 4 (NCT-CRC, resilience 2) runs on the qubits the transpiler picks that day.
+Resilience 0 then re-runs on those exact qubits, the same day, as the **paired
+control**, and that pairing is arm 4's primary comparison. Tooling:
+- `--layout` pins qubits;
+- `--as-control` records `control_<tag>_unmitigated.json` (it can never replace
+  an arm) and defaults to the mitigated arm's recorded qubits;
+- every arm records its layout. The three earlier arms' layouts were backfilled
+  from the circuits IBM ran.
+
+### 28.8 Allowances and the next run
+
+| account | used | left now | full again |
+|---|---|---|---|
+| primary | 220 s (Oct 7) | 380 s | after 2026-11-04 21:37 UTC |
+| teammate | 466 s (Oct 8) | 134 s | after 2026-11-05 12:50 UTC |
+
+Arm 4 plus its control is estimated at 613 s, more than one account's 585 s
+ceiling. So, on **2026-11-05 after 12:50 UTC (18:20 IST)**:
+
+```powershell
+# arm 4, primary account: dry run, then submit
+.venv\Scripts\python.exe -m qml_colon.hardware.round2_campaign --dataset nct-crc --arm mitigated --backend ibm_kingston
+.venv\Scripts\python.exe -m qml_colon.hardware.round2_campaign --dataset nct-crc --arm mitigated --backend ibm_kingston --submit
+# its paired control: teammate account, arm 4's own qubits (read from its record)
+.venv\Scripts\python.exe -m qml_colon.hardware.round2_campaign --dataset nct-crc --arm unmitigated --as-control --account teammate --backend ibm_kingston --submit
+# analysis
+.venv\Scripts\python.exe -m qml_colon.analysis.round2_hardware
+```
+
+Tasks 9.5 and 9.6 (NCT-CRC part) remain open until then.

@@ -68,6 +68,9 @@ CLAIM_SOURCES = {
     "r2_hardware_analysis": "artifacts/round2/hardware/hardware_analysis.json",
     "r2_selection_rules": "artifacts/round2/selection_rules.json",
     "r2_lc_campaign": "artifacts/round2/hardware/campaign_lc_unmitigated.json",
+    "r2_lc_mitigated_campaign": "artifacts/round2/hardware/campaign_lc_mitigated.json",
+    "r2_lc_layout_control": "artifacts/round2/hardware/diagnostic_lc_layout_control.json",
+    "r2_lc_zne_internals": "artifacts/round2/hardware/zne_internals_lc_mitigated.json",
     "r2_nct_campaign": "artifacts/round2/hardware/campaign_nct_unmitigated.json",
     # The pre-registration itself: thresholds quoted from its decision rules
     # (e.g. design R7) trace to the document that fixed them.

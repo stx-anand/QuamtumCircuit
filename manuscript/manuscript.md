@@ -28,7 +28,12 @@ benefit, because the unmitigated arm was already at ceiling; the difference is
 not statistically distinguishable from zero. That circuit's readout had only 3 of
 its 14 CX gates in its light cone; the corrected circuit has all 21 inside it,
 and on hardware its expectation values deviate from ideal 2.3 times as much —
-yet accuracy is unchanged on both datasets.
+yet accuracy is unchanged on both datasets. A same-device control then showed
+that the transpiler's day-to-day choice of physical qubits can by itself halve
+the signal reaching the readout (0.850 versus 0.435 of the ideal signal kept), an
+effect larger than error mitigation's: on the same qubits, mitigation lowered the
+deviation by about a tenth. Comparisons across hardware runs are confounded by
+qubit placement unless it is pinned.
 
 Third, and most consequential: whether the model transferred to an
 independent cohort was decided by a structural property nobody had measured —
@@ -508,8 +513,10 @@ only 3 of the 14 CX gates lie inside the light cone, so device noise on the othe
 The round-2 circuit puts all 21 of its CX gates inside the readout's light cone.
 Under a hardware plan declared before any job, with priority LC25000
 unmitigated, NCT-CRC unmitigated, then LC25000 mitigated, the first two ran on
-`ibm_kingston` (110 QPU-seconds each); the mitigated arm was withheld by the cost
-gate, whose ceiling was the account's live remaining allowance. LC25000 reuses
+`ibm_kingston` (110 QPU-seconds each). The mitigated arm was withheld by the cost
+gate, which, it turned out, applied its safety factor twice to mitigated arms and
+so could never pass one on a 600-second allowance; it ran the next day after the
+correction (section 3.3b). LC25000 reuses
 round 1's frozen 100-sample subset; NCT-CRC uses a new frozen, class-balanced
 100-sample subset of its test split.
 
@@ -536,7 +543,10 @@ The comparison across rounds is not controlled: round 1 ran on `ibm_marrakesh`
 (mean two-qubit error 0.0019 at the time), round 2 on `ibm_kingston` (0.0012),
 two months apart. That the round-2 circuit deviated more on the lower-error device
 is consistent with the light-cone account, but device and date are confounded
-with the circuit change. Round-2 accuracies at the pre-declared zero threshold
+with the circuit change — and, as section 3.3b shows, so is the choice of physical
+qubits, which on one device changed the signal kept by a factor of two. The
+round-2 deviation therefore cannot be attributed to the light cone alone.
+Round-2 accuracies at the pre-declared zero threshold
 are lower than round 1's because the round-2 models' outputs are offset (section
 3.1e), which affects ideal and hardware alike.
 
@@ -554,6 +564,41 @@ flipped.
 | mitigated vs unmitigated | −0.0100 | [−0.0326, 0.0000] | 0.7275 | inconclusive |
 
 Every interval spans zero. We report no mitigation effect in either direction.
+
+### 3.3b Mitigation, round 2: the qubits mattered more
+
+Before any round-2 mitigated job, the hardware plan was amended: an NCT-CRC
+mitigated arm was added, the device was pinned to `ibm_kingston`, and an addendum
+to the analysis plan declared three hypotheses — that resilience 2 lowers the
+deviation from ideal, by more in absolute terms than round 1's 0.0100, without a
+detectable change in accuracy. The LC25000 mitigated arm ran on a team member's
+account (356 QPU-seconds; each account's allowance is accounted separately).
+
+Against its declared pair — the unmitigated arm of the previous day — mitigation
+appeared to make things worse: mean deviation 0.2122 against 0.0644. The first two
+hypotheses were not supported; the third was (accuracy 0.93 against 0.91,
+inconclusive). The job's own records located the loss before the extrapolation:
+at noise factor 1, the circuit itself, it kept 0.467 of the ideal signal, and the
+exponential extrapolation raised that to 0.496, as it should. The two arms had run
+on different physical qubits, which the transpiler re-chooses from each day's
+calibration.
+
+An exploratory control, declared before it ran, re-ran resilience 0 on the
+mitigated arm's exact qubits on the same day:
+
+| LC25000, `ibm_kingston` | qubits | signal kept | mean \|hw − ideal\| | disagreements | accuracy |
+|---|---|---|---|---|---|
+| resilience 0, day 1 | 55–94 | 0.850 | 0.0644 | 2 / 100 | 0.91 |
+| resilience 0, day 2 (control) | 0–23 | 0.435 | 0.2382 | 3 / 100 | 0.94 |
+| resilience 2, day 2 | 0–23 | 0.496 | 0.2122 | 2 / 100 | 0.93 |
+
+On the same qubits, mitigation lowered the deviation from 0.2382 to 0.2122, about a
+tenth, with no detectable accuracy change. The choice of qubits halved the signal;
+mitigation recovered a small part of it. The NCT-CRC unmitigated arm, run on the
+same qubits as LC25000's on day 1, kept 0.851 — the same attenuation for a
+different model and different inputs, consistent with a property of the qubits
+rather than of the data. The NCT-CRC mitigated arm will run with a same-day
+control on its own qubits, declared as its primary comparison.
 
 ### 3.4 Transpilation
 
@@ -649,6 +694,12 @@ This suggests a practical criterion. Error mitigation is worth its cost — here
 hardware already reproduces simulation, mitigation spends budget for no
 measurable return. Establishing the unmitigated baseline first is therefore not
 merely good experimental design; it is a cost decision.
+
+Round 2 adds the converse case and a larger lever. With its readout degraded on
+poorer qubits, mitigation had error to recover and recovered about a tenth of it;
+the same circuit, unmitigated, on the qubits chosen the day before, kept 85% of
+the signal. Placement came first: a mitigated arm compared with an unmitigated
+one on other qubits measures mostly the qubits.
 
 ### 4.4 On accuracy figures below the literature
 
@@ -747,8 +798,11 @@ different readout position would close the gap is untested.
 **Hardware comparisons across rounds are not controlled.** Round 1's
 zero-disagreement result was obtained with 3 of 14 CX gates in the readout's
 light cone, on one device in August; round 2's, with all 21 inside it, on a
-different device in October. The round-2 mitigated arm was not run within the
-monthly allowance, and each hardware arm covers 100 samples.
+different device in October, and on different physical qubits from day to day.
+The LC25000 mitigated arm's declared comparison is with an arm on other qubits;
+the same-qubit control that separates the two effects is exploratory. The NCT-CRC
+mitigated arm has not yet run. Each hardware arm covers 100 samples, and runs used
+two accounts (the primary and a team member's) on the same device.
 
 **No patient-level grouping within either NCT-CRC archive.** Patient identifiers
 are not distributed, so our train/validation division is per-image and its

@@ -67,14 +67,24 @@ More gates in the light cone let more noise into the expectation values without
 changing the decisions. Round 1 ran on a different device two months earlier,
 so the comparison across rounds is not controlled.
 
+**Physical qubits matter more than mitigation.** The LC25000 error-mitigated run
+landed on different physical qubits (the transpiler re-chooses them daily). A
+control declared before it ran, without mitigation on those same qubits, showed
+the qubits alone cut the signal kept from 0.850 to 0.435; on the same qubits,
+mitigation lowered the deviation from 0.2382 to 0.2122. Runs can now pin their
+qubits, and the NCT-CRC mitigated run (scheduled after 2026-11-05) will be
+compared with a control on its own qubits the same day.
+
 ### Disclosures
 
 - Both test splits were read in round 1, before the readout defect was found.
   Round-2 selection used validation data and circuit analysis only.
 - Training oscillated on NCT-CRC (validation AUC 0.899–0.965 across epochs). A
   lower learning rate was not tried; it was not in the declared search.
-- The round-2 error-mitigated hardware arm did not fit the monthly QPU allowance
-  and was not run.
+- One hardware run used a teammate's own IBM account for this project; each
+  account's allowance is accounted separately and recorded on every run.
+- The same-qubit hardware control is exploratory (declared before it ran, outside
+  the original plan). The NCT-CRC mitigated run has not run yet.
 
 ## Repository layout
 
@@ -89,7 +99,7 @@ src/qml_colon/
   manifest/      content-hashed provenance for every artifact
   round2.py      the pre-registered round-2 runner
   reproduce.py   one-command reproducibility check
-tests/           505 tests (17 need the data, the network or IBM credentials)
+tests/           524 tests (17 need the data, the network or IBM credentials)
 manuscript/      manuscript, figures, figure guide, generated tables
 docs/study/      study guide, 00-START-HERE.md first
 docs/logs.md     full project log, including errors and corrections

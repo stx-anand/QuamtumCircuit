@@ -387,8 +387,23 @@ transfers; it does not win. We make no advantage claim.
 
 **Q. What would you do with more time?**
 A lower learning rate (training oscillated on NCT-CRC), more epochs, and a second
-external cohort. And run the mitigated hardware arm for round 2, which the
-monthly QPU budget did not cover.
+external cohort. On hardware, the NCT-CRC mitigated arm with its same-qubit
+control (scheduled after 5 November), and repeated runs on fixed qubits across
+days to measure how much placement varies.
+
+**Q. Your round-2 mitigation made the results worse. Why report it?**
+Because the declared comparison said so: deviation 0.0644 → 0.2122. Then we found
+out why. The mitigated run landed on different physical qubits from the
+unmitigated one. A control declared beforehand, unmitigated on the *same* qubits,
+kept only 0.435 of the signal against 0.850 the day before. So the qubits halved
+the signal, and on those qubits mitigation helped a little (0.2382 → 0.2122). We
+report the declared result and the explanation, and labelled the control
+exploratory.
+
+**Q. Did you use several IBM accounts to get more QPU time?**
+One run used a teammate's own account for this project. Each account's
+allowance is separate and accounted separately, and every run records which
+account it used. We did not create accounts to add free time.
 
 ---
 

@@ -383,17 +383,32 @@ inputs. Still below classical (0.9815 AUC, 0.9379 balanced accuracy).
 | disagreements | 0 / 100 | 2 / 100 | 1 / 100 |
 | accuracy ideal → hardware | 0.98 → 0.98 | 0.91 → 0.91 | 0.79 → 0.78 |
 
-More noise reaches the answer; the decisions don't change. Mitigated arm
-withheld by the budget gate. Different device and date from round 1.
+More noise reaches the answer; the decisions don't change. Different device and
+date from round 1.
+
+### Round 2 mitigation (LC25000) — the qubits mattered more
+
+| LC25000, `ibm_kingston` | physical qubits | signal kept | mean \|hw − ideal\| | accuracy |
+|---|---|---|---|---|
+| no mitigation, 7 Oct | 55–94 | 0.850 | 0.0644 | 0.91 |
+| no mitigation, 8 Oct (control) | 0–23 | **0.435** | 0.2382 | 0.94 |
+| mitigation (resilience 2), 8 Oct | 0–23 | 0.496 | 0.2122 | 0.93 |
+
+Declared comparison (mitigated vs the day-1 unmitigated arm): deviation rose,
+0.0644 → 0.2122, so hypotheses 1–2 of the addendum were not supported; accuracy
+change inconclusive (hypothesis 3 supported). The same-qubit control (exploratory,
+declared first) shows why: on the same qubits mitigation *lowered* the deviation
+(0.2382 → 0.2122). The NCT-CRC mitigated arm is scheduled with its own same-day
+control, after 2026-11-05.
 
 ## 9.16 Project scale
 
 | | |
 |---|---|
-| Source code | 11,075 lines across 50 modules |
-| Tests | 5,369 lines across 26 files |
-| Tests passing | **488** (505 collected; 17 need data, network or credentials) |
-| Recorded artifacts | 171, manifest verified in both directions |
+| Source code | 11,423 lines across 50 modules |
+| Tests | 5,576 lines across 26 files |
+| Tests passing | **507** (524 collected; 17 need data, network or credentials) |
+| Recorded artifacts | 175, manifest verified in both directions |
 | Figures | 8, all regenerable from artifacts |
 | Datasets | 2 — LC25000 (internal) and NCT-CRC (external) |
 

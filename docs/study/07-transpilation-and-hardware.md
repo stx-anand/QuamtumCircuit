@@ -329,10 +329,11 @@ and now *refuses* the same campaign at an estimated 752 seconds.
 
 The corrected circuit (readout on qubit 7, RealAmplitudes ×3, 21 CX) ran on
 `ibm_kingston` in October under a plan declared before any job. Priority:
-LC25000 unmitigated, NCT-CRC unmitigated, LC25000 mitigated. The first two ran
-(110 QPU-seconds each); the mitigated arm was withheld by the budget gate, whose
-ceiling is now IBM's **live** remaining allowance (the round-1 ledger counted
-across months).
+LC25000 unmitigated, NCT-CRC unmitigated, LC25000 mitigated (and, added later,
+NCT-CRC mitigated). The first two ran (110 QPU-seconds each). The mitigated arm
+was withheld by the budget gate, whose ceiling is now IBM's **live** remaining
+allowance — and, as it turned out, whose estimate applied its safety factor twice
+(see below).
 
 | | round 1 LC25000 | round 2 LC25000 | round 2 NCT-CRC |
 |---|---|---|---|
@@ -352,5 +353,44 @@ the account, but the comparison is not controlled.
 mismatch with the runtime library), so the local cost ledger stayed at zero — in
 round 1 too. The live ceiling kept the budget gate correct; the accessor is fixed
 and the usage backfilled from IBM.
+
+### The mitigated arm, and the lesson about qubits
+
+**The gate could never pass it.** The cost model multiplied by its 1.3 safety
+factor twice for a mitigated arm (1.69× overall): 606 s estimated for an arm that
+measured 357 s in round 1, more than a whole 600 s allowance. Fixed: applied
+once, 467 s. It then ran in 356 s.
+
+**Accounts.** It ran on a teammate's own IBM account for this project. Each
+account has its own allowance, its own cost ledger, and is recorded on every arm
+(`--account teammate`). IBM's allowance is a rolling 28-day window, not a
+calendar month.
+
+**The result looked like mitigation made things worse:** deviation from ideal
+0.2122, against 0.0644 for the unmitigated arm the day before. IBM keeps the
+values at each noise level, and they showed the loss was there *before* the
+extrapolation: at noise factor 1 the circuit kept only 0.467 of the signal, and
+extrapolation raised it to 0.496 — the right direction.
+
+**The two arms had run on different physical qubits.** The transpiler picks
+qubits from each day's calibration. A control declared before it ran — no
+mitigation, on the mitigated arm's exact qubits, same day — settled it:
+
+| LC25000, `ibm_kingston` | physical qubits | signal kept | mean \|hw − ideal\| | accuracy |
+|---|---|---|---|---|
+| no mitigation, 7 Oct | 55–94 | 0.850 | 0.0644 | 0.91 |
+| no mitigation, 8 Oct (control) | 0–23 | **0.435** | 0.2382 | 0.94 |
+| mitigation (resilience 2), 8 Oct | 0–23 | 0.496 | 0.2122 | 0.93 |
+
+The qubits halved the signal; mitigation recovered about a tenth of the
+deviation on top. The NCT-CRC run on day 1 also kept 0.851 — same qubits, different
+model, same attenuation.
+
+**What changed.** Arms can now pin their qubits (`--layout`), and the NCT-CRC
+mitigated arm will be compared with a control run **on its own qubits the same
+day** (`--as-control`), declared as its primary comparison before it runs.
+
+> **Lesson:** on today's devices, *where* the circuit lands can matter more than
+> whether it is mitigated. Compare hardware runs only on the same qubits.
 
 **Next:** `08-statistics.md`

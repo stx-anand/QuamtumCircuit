@@ -1,6 +1,6 @@
 # 12 — Code Map
 
-11,075 lines of implementation across 50 modules, 5,369 lines of tests across 26
+11,423 lines of implementation across 50 modules, 5,576 lines of tests across 26
 files. Every stage runs as `python -m qml_colon.<module>`.
 
 ## 12.1 Directory layout
@@ -67,7 +67,7 @@ data.pipeline  →  features.pipeline  →  training.tuning  →  training.pipel
 | file | lines | responsibility |
 |---|---|---|
 | `model.py` | 304 | `angle_feature_map()`, `build_model()`, `build_qnn()`, `single_qubit_z()`, `predict_labels()`. All circuit configuration lives here. |
-| `transpile.py` | 299 | Conventional and AI transpilation arms; backend validity checking; graceful degradation when the AI service is unavailable. |
+| `transpile.py` | 310 | Conventional and AI transpilation arms; backend validity checking; graceful degradation when the AI service is unavailable. `initial_layout` pins physical qubits. |
 
 **This is the file to read first.** `ModelConfig` is the single source of truth
 for circuit structure, and `describe()` produces the manifest record.
@@ -88,7 +88,7 @@ for circuit structure, and `describe()` produces the manifest record.
 |---|---|---|
 | `backends.py` | 260 | Least-busy device resolution; pinned-name validation; the `NoInstanceError` distinction between a bad key and a missing service instance. |
 | `subset.py` | 199 | The frozen 100-sample evaluation subset; class balance; group-leak validation; refuses alteration. |
-| `cost.py` | 207 | `CostEstimate`, `CostLedger`; the ceiling check that withholds a breaching submission. Calibrated constants with a safety factor. |
+| `cost.py` | 216 | `CostEstimate`, `CostLedger`; the ceiling check that withholds a breaching submission. Calibrated constants with a 1.3 safety factor, applied once (stage 2; stage 1 applied it twice to mitigated arms). |
 | `execution.py` | 368 | PUB construction with parameter broadcasting; matched resilience arms; calibration capture; job records; `mitigation_lift()` refuses unpaired arms. |
 | `plan.py` | 114 | The pre-declared analysis plan; cannot be re-declared; `require_predates()` enforces ordering. |
 | `campaign.py` | 245 | The driver. **Dry run by default**; `--submit` required to spend QPU time. |
@@ -109,7 +109,7 @@ for circuit structure, and `describe()` produces the manifest record.
 |---|---|---|
 | `manifest/store.py` | 349 | Content hashing, provenance links, atomic writes, two-way verification, credential redaction on save. |
 | `reproduce.py` | 381 | One command: regenerate, validate provenance both ways, trace claims, check the environment. Exits non-zero on any failure. |
-| `credentials.py` | 155 | Environment or gitignored TOML; module-level secret registry; longest-first redaction. |
+| `credentials.py` | 213 | Environment or gitignored TOML; named profiles for a team member's own account (unknown profile fails); module-level secret registry covering every token in the file; longest-first redaction. |
 | `secretscan.py` | 186 | Scans tracked files for committed credentials; `# pragma: allowlist secret` opt-out. |
 | `versioncheck.py` | 257 | Installed versions against the pins; accepts PEP 440 local build tags like `+cu130`. |
 
@@ -119,11 +119,11 @@ for circuit structure, and `describe()` produces the manifest record.
 |---|---|---|
 | `test_data_pipeline.py` | 447 | Ingestion, grouping validation, splitting, immutability, provenance |
 | `test_quantum_model.py` | 447 | Circuit construction, observable, gradients vs finite differences, the phase-state proof |
-| `test_hardware.py` | 347 | Subset freezing, cost ledger, plan ordering, arm pairing |
+| `test_hardware.py` | 367 | Subset freezing, cost ledger, plan ordering, arm pairing |
 | `test_training.py` | 283 | Torch binding, determinism, checkpoint/resume, budget guard, test-split seal |
 | `test_analysis.py` | 248 | Metric set, group bootstrap width, baseline hash assertions |
 | `test_reproduce.py` | 230 | Regeneration, manifest validation both ways, claim traceability |
-| `test_credentials_and_scan.py` | 224 | Redaction, scanner detection against planted secrets |
+| `test_credentials_and_scan.py` | 282 | Redaction, scanner detection against planted secrets, credential profiles |
 | `test_features.py` | 225 | `[0, π]` containment, fit isolation, clipping |
 | `test_transpile.py` | 219 | Both arms, backend validity, semantics preservation |
 | `test_shot_noise.py` | 193 | Shot/precision relationship, margin analysis, weight/model agreement |
@@ -335,8 +335,8 @@ survive until after a multi-hour download.
 | `quantum/coverage.py` | 165 | Light-cone analysis: which inputs, weights and CX gates can affect the readout. No data read. Training refuses an incomplete readout unless reproducing round 1 |
 | `quantum/provenance.py` | 145 | Every weights file gets a `.config.json` sidecar; every evaluator builds its circuit from it. Legacy weights → round-1 config, marked *inferred* |
 | `round2.py` | 510 | The pre-registered runner: rules record, stage A/B screening, selection rule, final training, single test evaluation, control B. Resumable, parallel-safe, wake lock |
-| `hardware/round2_campaign.py` | 229 | Round-2 hardware in R11 priority order, ceiling from IBM's live allowance |
-| `analysis/round2_hardware.py` | 188 | Ideal vs hardware for round 2, set against round 1 |
+| `hardware/round2_campaign.py` | 390 | Round-2 hardware in amended R11 order; ceiling from the chosen account's live allowance, one ledger per account; `--account`, `--backend`, `--layout`, `--as-control` (paired control on the mitigated arm's qubits); dry runs and controls can never overwrite an arm's record |
+| `analysis/round2_hardware.py` | 294 | Ideal vs hardware for round 2, set against round 1; signal retention; mitigated vs unmitigated under the addendum; same-qubit control (planned preferred, exploratory labelled); account, device, dates and qubits per arm |
 
 Changed: `manifest/store.py` (cross-process lock and merge-on-save — two writers
 used to erase each other's records), `hardware/execution.py` (`arms` parameter;
@@ -351,5 +351,9 @@ components 0–2), `analysis/figures.py` (dose-response figure), `reproduce.py`
 | `test_coverage.py` | 21 | the hand derivation for qubit 0; full coverage for qubit 7; the guard |
 | `test_provenance.py` | 15 | sidecar round-trip; legacy inference pinned to literals; wrong circuit refused |
 | `test_round2.py` | 17 | selection rule and every tie-break; rules declared once, drift refused |
-| `test_round2_hardware.py` | 14 | priority, live ceiling, deviation measures, usage accessor |
+| `test_round2_hardware.py` | 25 | priority, live ceiling, deviation and retention, usage accessor, per-account ledgers, mitigation addendum, dry-run and control naming, layout pinning |
 | `test_manifest_concurrency.py` | 8 | three processes writing one manifest lose nothing |
+
+Scripts added 2026-10-08: `scripts/r2_layout_control.py` (155 lines), the
+exploratory same-qubit control for the LC25000 mitigated arm (declared in
+`docs/logs.md` §28.5 before it ran).
