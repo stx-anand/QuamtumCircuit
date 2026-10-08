@@ -102,7 +102,8 @@ src/qml_colon/
   round2.py      the pre-registered round-2 runner
   reproduce.py   one-command reproducibility check
 tests/           537 tests (17 need the data, the network or IBM credentials)
-manuscript/      manuscript, 15 figures (incl. circuit diagram and light cone), figure guide, tables
+manuscript/      manuscript, 15 figures (incl. circuit diagram and light cone), figure guide, tables;
+                 figure-gallery.html shows every figure with its caption (open in a browser)
 docs/study/      study guide, 00-START-HERE.md first
 docs/logs.md     full project log, including errors and corrections
 openspec/        design decisions and pre-registration, as OpenSpec changes

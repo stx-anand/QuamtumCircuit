@@ -1,0 +1,369 @@
+<title>Quantum Colon Classifier Figures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+  /* Layout: one reading column for text, a wider plate for figures; sections follow the project's story. */
+  :root {
+    --paper: #f6f6f3;
+    --plate: #fcfcfb;
+    --ink: #1f1f1e;
+    --muted: #5d5c55;
+    --rule: #dcdbd4;
+    --accent: #2a78d6;
+    --accent-soft: #e3eefb;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #171716; --plate: #fcfcfb; --ink: #ecebe6; --muted: #a9a8a0;
+      --rule: #34332f; --accent: #6da7ec; --accent-soft: #1d2a3a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #171716; --plate: #fcfcfb; --ink: #ecebe6; --muted: #a9a8a0;
+    --rule: #34332f; --accent: #6da7ec; --accent-soft: #1d2a3a; color-scheme: dark;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 16px/1.6 var(--sans);
+    padding-inline: 16px;
+    padding-block: 0 48px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .text { max-width: 68ch; }
+
+  header.top { padding-block: 40px 24px; border-bottom: 1px solid var(--rule); }
+  .eyebrow {
+    font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 10px;
+  }
+  h1 {
+    font: 600 clamp(28px, 4.6vw, 44px)/1.12 var(--sans); letter-spacing: -0.015em;
+    margin: 0 0 14px; text-wrap: balance;
+  }
+  .lede { font-size: 18px; color: var(--ink); margin: 0; }
+  .lede code { font: 500 0.92em var(--mono); }
+
+  .facts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-top: 28px;
+  }
+  .fact { background: var(--paper); padding: 14px 16px; min-width: 0; }
+  .fact b {
+    display: block; font: 500 22px/1.2 var(--mono); font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .fact span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  nav.sections {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2;
+    background: var(--paper); border-bottom: 1px solid var(--rule);
+    display: flex; flex-wrap: wrap; gap: 4px 20px; padding-block: 10px;
+  }
+  nav.sections a {
+    font: 500 13px/1.4 var(--mono); color: var(--muted); text-decoration: none;
+    padding-block: 4px;
+  }
+  nav.sections a:hover, nav.sections a:focus-visible { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  section { padding-block: 40px 8px; scroll-margin-top: 56px; }
+  h2 {
+    font: 600 24px/1.25 var(--sans); margin: 0 0 6px; text-wrap: balance;
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  h2 .count { font: 400 13px/1 var(--mono); color: var(--muted); }
+  .section-intro { color: var(--muted); margin: 0 0 24px; }
+
+  figure { margin: 0 0 40px; display: grid; gap: 14px; }
+  .plate {
+    display: block; width: 100%; padding: 12px; border: 1px solid var(--rule);
+    background: var(--plate); cursor: zoom-in; border-radius: 4px;
+  }
+  .plate img { display: block; width: 100%; height: auto; }
+  figcaption { display: grid; gap: 6px; }
+  figcaption h3 { font: 600 17px/1.35 var(--sans); margin: 0; }
+  figcaption h3 .file { font: 400 12px var(--mono); color: var(--muted); margin-left: 8px; }
+  figcaption p { margin: 0; }
+  .shows { color: var(--muted); }
+  .takeaway { padding-left: 12px; border-left: 3px solid var(--accent); }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.94em; }
+
+  footer {
+    border-top: 1px solid var(--rule); padding-block: 20px 0; margin-top: 16px;
+    font-size: 13px; color: var(--muted);
+  }
+  footer code { font: 400 12.5px var(--mono); color: var(--ink); }
+
+  dialog {
+    padding: 0; border: 1px solid var(--rule); background: var(--plate); color: #1f1f1e;
+    width: min(96vw, 1600px); max-height: 92vh; border-radius: 6px;
+  }
+  dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+  .zoom-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 12px; border-bottom: 1px solid #dcdbd4;
+    position: sticky; top: 0; background: #fcfcfb;
+  }
+  .zoom-bar span { font: 500 13px var(--mono); color: #5d5c55; min-width: 0; overflow-wrap: anywhere; }
+  .zoom-bar button {
+    font: 500 13px var(--mono); padding: 6px 12px; border: 1px solid #dcdbd4;
+    background: #ffffff; color: #1f1f1e; border-radius: 4px; cursor: pointer;
+  }
+  .zoom-body { overflow: auto; max-height: calc(92vh - 48px); }
+  .zoom-body img { display: block; max-width: none; width: max(100%, 1100px); height: auto; }
+
+  @media (max-width: 560px) {
+    .lede { font-size: 16px; }
+    .plate { padding: 6px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Final-year project · hybrid classical–quantum machine learning · colon histopathology</p>
+    <h1>A tissue classifier on an 8-qubit circuit, and what new patients revealed about it</h1>
+    <p class="lede text">A ResNet18 → PCA → 8-qubit circuit classifier for colon tissue, trained in
+      simulation and run on IBM quantum hardware. Its first readout, <code>⟨Z₀⟩</code>, could see only
+      3 of its 8 inputs. That passed every internal check and failed on patients from another
+      hospital. Moving the readout to <code>⟨Z₇⟩</code>, under rules written down first, fixed it.</p>
+    <div class="facts" role="list">
+      <div class="fact" role="listitem"><b>0.5039 → 0.9680</b><span>test ROC-AUC on new patients (NCT-CRC), round 1 → round 2</span></div>
+      <div class="fact" role="listitem"><b>3 → 8 of 8</b><span>inputs the readout can see, ⟨Z₀⟩ → ⟨Z₇⟩</span></div>
+      <div class="fact" role="listitem"><b>0.9815</b><span>classical model on the same 8 features: still ahead</span></div>
+      <div class="fact" role="listitem"><b>0.859 vs 0.435</b><span>signal kept on two qubit chains of one device, same day</span></div>
+    </div>
+  </header>
+
+  <nav class="sections" aria-label="Sections">
+    <a href="#story">Overview</a>
+    <a href="#circuit">The circuit</a>
+    <a href="#results">Results</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#engineering">Engineering</a>
+  </nav>
+
+  <section id="story">
+    <h2>Overview <span class="count">2 figures</span></h2>
+    <p class="section-intro text">Start here: the whole project on one slide, then the pipeline it describes.</p>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/project_story.png" data-label="project_story.png">
+        <img src="figures/project_story.png" width="2442" height="684" alt="Five cards: works internally, LC25000 test AUC 0.9875; fails on new patients, NCT-CRC 0.5039; cause found, readout saw 3 of 8 inputs; fixed, NCT-CRC 0.9680; real hardware, 0.86 versus 0.42 signal kept on two qubit chains.">
+      </button>
+      <figcaption>
+        <h3>The project in five steps <span class="file">project_story.png</span></h3>
+        <p class="shows">Each card carries its headline number, read from the recorded results.</p>
+        <p class="takeaway">Works internally (<span class="num">0.9875</span>), fails on new patients (<span class="num">0.5039</span>), the cause (3 of 8 inputs), the fix (<span class="num">0.9680</span>), and what the hardware taught.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/pipeline_overview.png" data-label="pipeline_overview.png">
+        <img src="figures/pipeline_overview.png" width="2365" height="915" loading="lazy" alt="Pipeline: H&amp;E tissue images, ResNet18, PCA and scaling, 8-qubit circuit, decision. Dataset splits are listed in the first box.">
+      </button>
+      <figcaption>
+        <h3>From a tissue image to a prediction <span class="file">pipeline_overview.png</span></h3>
+        <p class="shows">A frozen ResNet18 gives 512 features per image; PCA keeps 8, scaled to [0, π] and fitted on training rows only; each loads into one qubit. LC25000 is split by source tile (<span class="num">7,116 / 1,410 / 1,474</span>), NCT-CRC by patient cohort (<span class="num">19,618 / 3,462 / 1,974</span>).</p>
+        <p class="takeaway">The circuit is trained in exact simulation and tested both in simulation and on IBM's <span class="num">ibm_kingston</span>.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="circuit">
+    <h2>The circuit <span class="count">2 figures</span></h2>
+    <p class="section-intro text">Both drawings are generated from the Qiskit circuit itself, and the grey in the second comes from the coverage analysis, not from hand-shading.</p>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/circuit_diagram.png" data-label="circuit_diagram.png">
+        <img src="figures/circuit_diagram.png" width="2365" height="944" loading="lazy" alt="Circuit diagram: eight qubits, an orange RY(x) encoding column, three trainable layers of blue RY(theta) rotations each followed by a staircase of CX gates, final rotations, and a measurement of Z on qubit 7.">
+      </button>
+      <figcaption>
+        <h3>The classifier, gate by gate <span class="file">circuit_diagram.png</span></h3>
+        <p class="shows">Orange boxes load the 8 features; blue boxes are the 32 angles training adjusts; the 21 CX gates entangle neighbours in three staircases; the violet meter reads <span class="num">⟨Z₇⟩</span>, between −1 and +1.</p>
+        <p class="takeaway">Data goes in on the left, three trainable layers mix it, and one number comes out on the right: tumour if it is above the threshold.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/light_cone.png" data-label="light_cone.png">
+        <img src="figures/light_cone.png" width="2704" height="1821" loading="lazy" alt="Two circuit drawings. Round 1, readout on qubit 0: only inputs 0 to 2, 6 of 24 angles and 3 of 14 CX gates are coloured; the rest are grey. Round 2, readout on qubit 7: all inputs and all 21 CX gates are coloured.">
+      </button>
+      <figcaption>
+        <h3>Why round 1 failed: the readout's light cone <span class="file">light_cone.png</span></h3>
+        <p class="shows">Coloured gates can change the answer; grey gates cannot, whatever their values. Round 1: <span class="num">3 of 8</span> inputs, <span class="num">6 of 24</span> angles, <span class="num">3 of 14</span> CX gates. Round 2: <span class="num">8 of 8</span>, <span class="num">25 of 32</span>, <span class="num">21 of 21</span>.</p>
+        <p class="takeaway">Five of the eight features never reached round 1's answer. That was enough on the first dataset and not on new patients.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="results">
+    <h2>Results <span class="count">5 figures</span></h2>
+    <p class="section-intro text">Round 1 on LC25000, the failure on NCT-CRC, the experiment that proved the cause, and the corrected round 2.</p>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/results_overview.png" data-label="results_overview.png">
+        <img src="figures/results_overview.png" width="2584" height="942" loading="lazy" alt="Test ROC-AUC with 95 percent intervals. LC25000: quantum round 1 0.9875, round 2 0.9873, classical 0.9957. NCT-CRC: round 1 0.5039 at chance, round 2 0.9680, classical 0.9815.">
+      </button>
+      <figcaption>
+        <h3>The result in one chart <span class="file">results_overview.png</span></h3>
+        <p class="shows">Test ROC-AUC with 95% bootstrap intervals. LC25000: quantum round 1 <span class="num">0.9875</span>, round 2 <span class="num">0.9873</span>, classical <span class="num">0.9957</span>. NCT-CRC: <span class="num">0.5039</span>, <span class="num">0.9680</span>, <span class="num">0.9815</span>.</p>
+        <p class="takeaway">Round 2 fixed the transfer to new patients; the classical model on the same features still leads.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/transfer_auc.png" data-label="transfer_auc.png">
+        <img src="figures/transfer_auc.png" loading="lazy" alt="Validation versus test ROC-AUC for every arm on both datasets. All arms keep their validation score on test except the two round-1 quantum arms on NCT-CRC.">
+      </button>
+      <figcaption>
+        <h3>Validation predicts test, except for round 1's readout <span class="file">transfer_auc.png</span></h3>
+        <p class="shows">Each arm is a dumbbell from validation to test AUC. Round 1 on NCT-CRC drops from <span class="num">0.7715</span> to <span class="num">0.5039</span>; its class-weighted variant inverts to <span class="num">0.4501</span>.</p>
+        <p class="takeaway">Every other arm, including round 2's quantum model (<span class="num">0.9654</span> → <span class="num">0.9680</span>), sits with the classical ones.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/coverage_dose_response.png" data-label="coverage_dose_response.png">
+        <img src="figures/coverage_dose_response.png" loading="lazy" alt="Validation AUC as the readout moves from qubit 0 to qubit 7. NCT-CRC rises from about 0.79 to 0.95; LC25000 stays near 0.99.">
+      </button>
+      <figcaption>
+        <h3>The cause, measured <span class="file">coverage_dose_response.png</span></h3>
+        <p class="shows">The same circuit with the readout moved one qubit at a time, from 3 to all 8 inputs in its light cone; 3-epoch screens on validation data.</p>
+        <p class="takeaway">On NCT-CRC, letting the readout see more inputs lifts validation AUC from <span class="num">0.79</span> to <span class="num">0.95</span>; on LC25000, where three inputs were already enough, it changes almost nothing.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/round2_training.png" data-label="round2_training.png">
+        <img src="figures/round2_training.png" width="2584" height="869" loading="lazy" alt="Round-2 validation AUC and training loss per epoch for both datasets, with the kept epoch ringed: epoch 9 for LC25000, epoch 16 for NCT-CRC.">
+      </button>
+      <figcaption>
+        <h3>Round-2 training <span class="file">round2_training.png</span></h3>
+        <p class="shows">Validation AUC and training loss per epoch, epochs counted from 0 as in the logs. Kept: epoch 9 for LC25000 (<span class="num">0.9949</span>), epoch 16 for NCT-CRC (<span class="num">0.9654</span>).</p>
+        <p class="takeaway">NCT-CRC swings between <span class="num">0.899</span> and <span class="num">0.965</span>: the learning rate is high for this circuit, and the kept epoch was chosen on validation data only.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/training_curve.png" data-label="training_curve.png">
+        <img src="figures/training_curve.png" loading="lazy" alt="Round-1 training loss and accuracy per epoch on LC25000, with the kept epoch marked.">
+      </button>
+      <figcaption>
+        <h3>Round-1 training, LC25000 <span class="file">training_curve.png</span></h3>
+        <p class="shows">Loss falls from <span class="num">0.5170</span> to <span class="num">0.4456</span> over 20 epochs; best validation accuracy <span class="num">0.9560</span> at epoch 13.</p>
+        <p class="takeaway">The model learns once the encoding was corrected; the earlier configuration sat at chance.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="hardware">
+    <h2>Hardware <span class="count">4 figures</span></h2>
+    <p class="section-intro text">Round 1 on <span class="num">ibm_marrakesh</span> reproduced the simulator exactly. Round 2 on <span class="num">ibm_kingston</span> showed that which physical qubits a circuit lands on can matter more than error mitigation.</p>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/hardware_qubits.png" data-label="hardware_qubits.png">
+        <img src="figures/hardware_qubits.png" loading="lazy" alt="Seven round-2 hardware runs in submission order. Runs on qubits 55 to 94 keep about 0.85 of the ideal signal; runs on qubits 0 to 23 keep about 0.42 to 0.50, with or without error mitigation.">
+      </button>
+      <figcaption>
+        <h3>Where the circuit lands <span class="file">hardware_qubits.png</span></h3>
+        <p class="shows">Share of the ideal signal reaching the readout on every round-2 run. Blue: qubits 55–94 (<span class="num">0.850</span>, <span class="num">0.851</span>, <span class="num">0.859</span>). Orange: qubits 0–23 (<span class="num">0.423</span>–<span class="num">0.496</span>). Diamonds: error mitigation.</p>
+        <p class="takeaway">On one device on one day, the same circuit kept <span class="num">0.859</span> of its signal on one chain and <span class="num">0.435</span> on another. Mitigation on the same qubits lowered the deviation by 7–11%.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/ideal_vs_hardware.png" data-label="ideal_vs_hardware.png">
+        <img src="figures/ideal_vs_hardware.png" loading="lazy" alt="Round 1: hardware expectation values against ideal values for 100 samples, lying on the diagonal, and a histogram of deviations.">
+      </button>
+      <figcaption>
+        <h3>Round 1 on hardware: zero disagreements <span class="file">ideal_vs_hardware.png</span></h3>
+        <p class="shows">Hardware against ideal expectation values for 100 frozen test samples, with and without error mitigation.</p>
+        <p class="takeaway">No prediction differed from the simulator across all 100 samples. Only 3 of round 1's 14 CX gates could carry noise to its readout.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/accuracy_intervals.png" data-label="accuracy_intervals.png">
+        <img src="figures/accuracy_intervals.png" loading="lazy" alt="Round 1 accuracy per arm with 95 percent intervals over 56 prototype groups; the intervals overlap.">
+      </button>
+      <figcaption>
+        <h3>Why we claim no hardware difference <span class="file">accuracy_intervals.png</span></h3>
+        <p class="shows">Accuracy per arm with 95% intervals bootstrapped over <span class="num">56</span> prototype groups, not 100 images, because augmented siblings are not independent.</p>
+        <p class="takeaway">The intervals overlap almost completely; every comparison is inconclusive.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/shot_noise.png" data-label="shot_noise.png">
+        <img src="figures/shot_noise.png" loading="lazy" alt="Accuracy against shot count, and shot noise against the median decision margin.">
+      </button>
+      <figcaption>
+        <h3>Will the result survive real measurement? <span class="file">shot_noise.png</span></h3>
+        <p class="shows">Accuracy against shot count, and shot noise 1/√shots against the median decision margin.</p>
+        <p class="takeaway">At 4,096 shots the median margin (<span class="num">0.4521</span>) is about 29× the shot noise, so sampling barely moves a decision.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="engineering">
+    <h2>Engineering <span class="count">2 figures</span></h2>
+    <p class="section-intro text">What made hardware runs possible, and what they cost.</p>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/circuit_cost.png" data-label="circuit_cost.png">
+        <img src="figures/circuit_cost.png" loading="lazy" alt="Transpiled two-qubit gate counts and implied fidelity for three circuit configurations.">
+      </button>
+      <figcaption>
+        <h3>Why the hardware runs were possible <span class="file">circuit_cost.png</span></h3>
+        <p class="shows">Transpiled two-qubit gates and implied fidelity for three circuit configurations.</p>
+        <p class="takeaway">Three design corrections cut the circuit's cost 28×; the original would have run at roughly 31% fidelity.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <button class="plate" type="button" data-zoom="figures/cost_audit.png" data-label="cost_audit.png">
+        <img src="figures/cost_audit.png" loading="lazy" alt="Estimated against actual QPU seconds per arm, and totals against the 600-second ceiling.">
+      </button>
+      <figcaption>
+        <h3>The cost report <span class="file">cost_audit.png</span></h3>
+        <p class="shows">Estimated against actual QPU seconds for round 1, against the 600-second allowance.</p>
+        <p class="takeaway">The first cost model under-predicted by 13.3× (<span class="num">35.1</span> s estimated, <span class="num">468</span> s used). It was recalibrated from that measurement.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <footer>
+    <p>Every figure regenerates from the recorded results with <code>python -m qml_colon.analysis.figures</code>, and every number in the manuscript is traced by <code>python -m qml_colon.reproduce --validate</code>. Speaking notes for each figure: <code>manuscript/figure-guide.md</code>. Generated 8 October 2026.</p>
+  </footer>
+</div>
+
+<dialog id="zoom" aria-label="Figure at full size">
+  <div class="zoom-bar"><span id="zoom-label"></span><button type="button" id="zoom-close">Close</button></div>
+  <div class="zoom-body"><img id="zoom-img" alt=""></div>
+</dialog>
+
+<script>
+  (function () {
+    var dialog = document.getElementById("zoom");
+    var img = document.getElementById("zoom-img");
+    var label = document.getElementById("zoom-label");
+    document.querySelectorAll("[data-zoom]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        img.src = button.getAttribute("data-zoom");
+        img.alt = button.querySelector("img").alt;
+        label.textContent = button.getAttribute("data-label") + " (scroll to pan)";
+        if (typeof dialog.showModal === "function") dialog.showModal();
+      });
+    });
+    document.getElementById("zoom-close").addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (event) { if (event.target === dialog) dialog.close(); });
+  })();
+</script>
