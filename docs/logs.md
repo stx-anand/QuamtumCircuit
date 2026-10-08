@@ -2694,3 +2694,48 @@ ceiling. So, on **2026-11-05 after 12:50 UTC (18:20 IST)**:
 ```
 
 Tasks 9.5 and 9.6 (NCT-CRC part) remain open until then.
+
+## 29. Two more accounts; arm 4 brought forward; is it the qubits or the day? (2026-10-08, declared 16:10 UTC)
+
+### 29.1 Accounts
+
+Two more teammates' own IBM keys were added as profiles `teammate2` and
+`teammate3`. Checked against IBM without printing any key: all four keys belong to
+**separate IBM accounts**, all on the Open Plan, all with `ibm_kingston`.
+
+| profile | used | remaining |
+|---|---|---|
+| default | 220 s | 380 s |
+| teammate | 466 s | 134 s |
+| teammate2 | 0 s | 600 s |
+| teammate3 | 0 s | 600 s |
+
+Each account keeps its own ledger, and every run records its account.
+
+### 29.2 Amendment 3 (design R11)
+
+Arm 4 (NCT-CRC, resilience 2) runs today on `teammate2`, and its paired control
+(resilience 0 on arm 4's exact qubits) on `teammate3`, the same day. That is
+amendment 2's protocol with different accounts and an earlier date.
+
+### 29.3 A gap in §28.6, and the check that closes it (exploratory, declared now)
+
+§28.6 concluded "the qubits or the day", which is what the 2026-10-08 control
+could show: it changed qubits **and** day at once. The manuscript went further and
+said the choice of qubits halved the signal. That is not yet shown.
+
+Check: LC25000, resilience 0, pinned to the **2026-10-07 qubits**
+`[55, 59, 75, 74, 73, 79, 93, 94]`, run **today** (2026-10-08 UTC, the day of the
+0–23 control), account `default` (estimate 146 s; 380 s left).
+
+Decision rule on the signal kept, fixed now:
+
+- **≥ 0.75**: those qubits were still good today, so the loss was the **placement**.
+- **≤ 0.55**: they were poor today too, so the loss was **the device that day**.
+- **otherwise**: mixed; reported as such.
+
+Whichever way it falls, the manuscript's wording follows it.
+
+```powershell
+.venv\Scripts\python.exe scripts\r2_layout_control.py --question qubits-or-day --layout 55,59,75,74,73,79,93,94 --account default --record day_control --submit
+```

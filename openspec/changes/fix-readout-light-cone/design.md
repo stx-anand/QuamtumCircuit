@@ -246,6 +246,14 @@ measures mostly the qubits. Therefore:
    declared. The same-qubit control of 2026-10-08 is exploratory and is
    reported alongside it.
 
+**Amendment 3, 2026-10-08 16:10 UTC — declared before arm 4 runs.** Two more
+team members' own accounts are available (profiles `teammate2` and
+`teammate3`; separate IBM accounts, Open Plan, 600 s each). Each allowance is
+still accounted separately. Arm 4 therefore runs today on `teammate2` and its
+paired control on `teammate3`, still the same day and the same qubits. The
+protocol of amendment 2 is otherwise unchanged; only the accounts and the date
+move.
+
 ### R12: Orchestration
 
 One resumable runner: each unit of work (a screening run, a selection, a final
