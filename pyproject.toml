@@ -7,7 +7,7 @@ name = "qml-colon"
 version = "0.1.0"
 description = "Hybrid classical-quantum classifier for LC25000 colon histopathology, with IBM Quantum hardware evaluation"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # tomllib (credentials, versioncheck)
 
 # Versions are pinned exactly. Reproducibility of published numbers depends on
 # it, and `python -m qml_colon.versioncheck` fails on any drift from this list.
