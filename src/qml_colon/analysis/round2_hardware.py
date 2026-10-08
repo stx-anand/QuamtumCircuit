@@ -14,8 +14,14 @@ predate the earliest job completion.
 
 Mitigated arms (amended R11) are compared with their unmitigated pair on the same
 subset under the mitigation addendum, which must predate the earliest mitigated
-completion. Each arm records its device, account and dates, since the pairs ran
-on different days.
+completion. Each arm records its device, account, dates and physical qubits,
+since the pairs ran on different days.
+
+A same-qubit control -- resilience 0 re-run on the mitigated arm's exact layout --
+separates what the qubits cost from what mitigation does. On 2026-10-08 the
+transpiler's choice of qubits alone halved the signal. A planned control
+(control_<tag>_unmitigated.json, amended R11) is preferred; otherwise an
+exploratory one (diagnostic_<tag>_layout_control.json) is used and labelled so.
 
     python -m qml_colon.analysis.round2_hardware
 """
@@ -50,9 +56,18 @@ class Round2AnalysisError(RuntimeError):
     """Raised when the round-2 hardware results cannot be analysed."""
 
 
+def signal_retention(ideal: np.ndarray, hardware: np.ndarray) -> float:
+    """Least-squares scale of hardware on ideal through the origin: 1 keeps it all.
+
+    Noise pulls expectation values toward zero; this is how much survives.
+    """
+    return float((hardware @ ideal) / (ideal @ ideal))
+
+
 def deviation_summary(ideal: np.ndarray, hardware: np.ndarray, threshold: float) -> dict:
     deviation = np.abs(hardware - ideal)
     return {
+        "signal_retention": signal_retention(ideal, hardware),
         "mean_abs_deviation": float(deviation.mean()),
         "max_abs_deviation": float(deviation.max()),
         "correlation_with_ideal": float(np.corrcoef(ideal, hardware)[0, 1]),
@@ -88,7 +103,18 @@ def arm_provenance(payload: dict, arm: str) -> dict:
         "submitted_at": job.get("submitted_at"),
         "completed_at": job.get("completed_at"),
         "qpu_seconds": job.get("qpu_seconds"),
+        "layout": payload.get("layout"),
     }
+
+
+def same_qubit_control(root: Path, tag: str) -> tuple[dict, bool] | None:
+    """(payload, exploratory) of the resilience-0 run on the mitigated arm's qubits."""
+    for name, exploratory in ((f"control_{tag}_unmitigated.json", False),
+                              (f"diagnostic_{tag}_layout_control.json", True)):
+        path = hardware_dir(root) / name
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8")), exploratory
+    return None
 
 
 def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
@@ -168,6 +194,26 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
             threshold, significance=mitigation_plan.significance_threshold,
         )
 
+    control_block = None
+    found = same_qubit_control(root, tag)
+    if found and found[0].get("expectations", {}).get("unmitigated"):
+        payload, exploratory = found
+        control_values = np.asarray(payload["expectations"]["unmitigated"], dtype=float)
+        control_metrics = evaluate("control", labels, (control_values > threshold).astype(np.int8),
+                                   groups, scores=control_values, n_boot=N_BOOT, seed=SEED)
+        control_block = {
+            "exploratory": exploratory,
+            "layout": payload.get("layout"),
+            "provenance": arm_provenance(payload, "unmitigated"),
+            "deviation": deviation_summary(ideal, control_values, threshold),
+            "metrics": to_rows([control_metrics])[0],
+            "mitigation_same_qubits": (
+                mitigation_summary(ideal, control_values, campaigns["mitigated"][1], labels,
+                                   groups, threshold)
+                if "mitigated" in campaigns else None
+            ),
+        }
+
     return {
         "dataset": name,
         "model_config": provenance.describe()["model_config"],
@@ -179,6 +225,7 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
         "deviations": deviations,
         "comparisons": comparisons,
         "mitigation": mitigation,
+        "same_qubit_control": control_block,
         "arm_provenance": {arm: arm_provenance(payload, arm)
                            for arm, (payload, _) in campaigns.items()},
     }

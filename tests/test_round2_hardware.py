@@ -64,12 +64,48 @@ def test_a_dry_run_cannot_touch_a_submitted_record():
     assert dry[0] != real[0] and dry[1] != real[1]
 
 
+def test_a_paired_control_never_replaces_its_arm():
+    arm = rc.campaign_name("nct", "unmitigated", submit=True)
+    control = rc.campaign_name("nct", "unmitigated", submit=True, control=True)
+    assert control == ("control_nct_unmitigated.json", "r2_nct_hardware_unmitigated_control")
+    assert control[0] != arm[0] and not control[0].startswith("campaign_")
+    assert rc.campaign_name("nct", "unmitigated", submit=False, control=True)[0].endswith(
+        ".dryrun.json")
+
+
+def test_a_control_takes_the_mitigated_arms_qubits(tmp_path):
+    import json as _json
+
+    out = rc.hardware_dir(tmp_path)
+    out.mkdir(parents=True)
+    with pytest.raises(rc.Round2HardwareError, match="no recorded layout"):
+        rc.paired_layout(tmp_path, "nct")
+    (out / "campaign_nct_mitigated.json").write_text(_json.dumps({"layout": [5, 6, 7]}))
+    assert rc.paired_layout(tmp_path, "nct") == [5, 6, 7]
+
+
+def test_physical_layout_reads_the_transpiled_placement():
+    from qiskit import QuantumCircuit, transpile
+    from qiskit.providers.fake_provider import GenericBackendV2
+
+    circuit = QuantumCircuit(3)
+    circuit.cx(0, 1)
+    circuit.cx(1, 2)
+    backend = GenericBackendV2(num_qubits=5, coupling_map=[[0, 1], [1, 2], [2, 3], [3, 4]],
+                               seed=1)
+    placed = transpile(circuit, backend=backend, initial_layout=[4, 3, 2], seed_transpiler=1)
+    assert rc.physical_layout(placed) == [4, 3, 2]
+    assert rc.physical_layout(circuit) is None
+
+
 def test_run_arm_takes_an_account_and_a_pinned_device():
     import inspect
 
     params = inspect.signature(rc.run_arm).parameters
     assert params["account"].default is None
     assert params["backend_name"].default is None
+    assert params["initial_layout"].default is None
+    assert params["control"].default is False
 
 
 def test_lc25000_reuses_round_1_frozen_subset():
@@ -126,6 +162,7 @@ def test_run_campaign_runs_only_the_requested_arm():
 def test_identical_values_deviate_by_nothing():
     v = np.array([0.4, -0.3, 0.2, -0.1])
     d = deviation_summary(v, v, 0.0)
+    assert d["signal_retention"] == pytest.approx(1.0)
     assert d["mean_abs_deviation"] == 0.0
     assert d["disagreements"] == 0
     assert d["correlation_with_ideal"] == pytest.approx(1.0)
@@ -143,6 +180,7 @@ def test_shrinkage_without_crossing_is_not_a_disagreement():
     """Noise pulls values toward zero; that alone changes no prediction."""
     ideal = np.array([0.8, -0.8, 0.6, -0.6])
     d = deviation_summary(ideal, ideal * 0.5, 0.0)
+    assert d["signal_retention"] == pytest.approx(0.5)
     assert d["disagreements"] == 0
     assert d["mean_abs_deviation"] > 0
 
@@ -161,6 +199,20 @@ def test_mitigation_summary_reports_the_reduction():
     assert m["relative_reduction"] == pytest.approx(0.75)
     assert m["accuracy_difference"] == 0.0
     assert m["conclusive"] is False
+
+
+def test_a_planned_control_is_preferred_to_an_exploratory_one(tmp_path):
+    import json as _json
+
+    from qml_colon.analysis.round2_hardware import same_qubit_control
+
+    out = rc.hardware_dir(tmp_path)
+    out.mkdir(parents=True)
+    assert same_qubit_control(tmp_path, "nct") is None
+    (out / "diagnostic_nct_layout_control.json").write_text(_json.dumps({"k": "diag"}))
+    assert same_qubit_control(tmp_path, "nct") == ({"k": "diag"}, True)
+    (out / "control_nct_unmitigated.json").write_text(_json.dumps({"k": "planned"}))
+    assert same_qubit_control(tmp_path, "nct") == ({"k": "planned"}, False)
 
 
 def test_arm_provenance_defaults_to_the_primary_account():

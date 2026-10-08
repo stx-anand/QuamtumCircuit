@@ -220,6 +220,32 @@ on the primary account once the 2026-10-07 usage leaves its rolling 28-day
 window (after 2026-11-04 21:37 UTC), or on whichever account first has room
 under the gate.
 
+**Outcome of arm 3 (2026-10-08).** 356 s. Mean |hardware − ideal| rose from
+0.0644 (arm 1) to 0.2122, so addendum hypotheses 1 and 2 were not supported, and
+hypothesis 3 was (accuracy +0.02, inconclusive). The cause was not the
+mitigation. The transpiler chooses physical qubits from each day's calibration:
+arm 1 ran on `[55, 59, 75, 74, 73, 79, 93, 94]` and kept 0.850 of the ideal
+signal; arm 3 ran on `[0, 1, 2, 3, 16, 23, 22, 21]`. An exploratory control,
+declared before it ran, re-ran resilience 0 on arm 3's qubits the same day, and
+it kept 0.435. On the same qubits, mitigation lowered the deviation by 11%
+(0.2382 → 0.2122).
+
+**Amendment 2, 2026-10-08 — declared before arm 4 runs.** Comparing a
+mitigated arm with an unmitigated arm run on other qubits on another day
+measures mostly the qubits. Therefore:
+
+1. Arm 4 runs on the layout the transpiler picks that day. Immediately after,
+   resilience 0 re-runs on arm 4's exact physical qubits (`--as-control`, which
+   reads them from arm 4's record): the **paired control**.
+2. For NCT-CRC, the addendum's comparison is arm 4 against its paired control.
+   The comparison with arm 2 (2026-10-07) is reported as secondary.
+3. Arm 4 plus its control is estimated at 613 s, more than one account's 585 s
+   ceiling. Arm 4 runs on the primary account and the control on the teammate
+   account, the same day. Both have room after 2026-11-05 12:50 UTC.
+4. For LC25000, the declared comparison (arm 3 against arm 1) stands as
+   declared. The same-qubit control of 2026-10-08 is exploratory and is
+   reported alongside it.
+
 ### R12: Orchestration
 
 One resumable runner: each unit of work (a screening run, a selection, a final

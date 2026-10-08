@@ -78,8 +78,14 @@ def transpile_conventional(
     backend,
     optimization_level: int = DEFAULT_OPTIMIZATION_LEVEL,
     seed: int = DEFAULT_SEED,
+    initial_layout: list[int] | None = None,
 ):
-    """Control arm: qiskit's preset pass manager. Always runs (task 8.1)."""
+    """Control arm: qiskit's preset pass manager. Always runs (task 8.1).
+
+    `initial_layout` pins virtual qubit i to physical qubit initial_layout[i].
+    Without it the transpiler picks qubits from the day's calibration, and on
+    2026-10-08 that choice alone halved the signal reaching the readout.
+    """
     from qiskit import transpile
 
     try:
@@ -88,6 +94,7 @@ def transpile_conventional(
             backend=backend,
             optimization_level=optimization_level,
             seed_transpiler=seed,
+            initial_layout=initial_layout,
         )
     except Exception as error:  # noqa: BLE001 - surface provider errors verbatim
         raise TranspilationError(
@@ -234,8 +241,11 @@ def transpile_both(
     backend,
     optimization_level: int = DEFAULT_OPTIMIZATION_LEVEL,
     seed: int = DEFAULT_SEED,
+    initial_layout: list[int] | None = None,
 ) -> tuple[dict, dict]:
     """Run both arms and measure all three circuits (tasks 8.1-8.4).
+
+    `initial_layout` applies to the conventional arm, the one submitted.
 
     Returns (circuits, metrics). `circuits["ai"]` is None when the arm was
     unavailable; its metrics row records why.
@@ -246,11 +256,12 @@ def transpile_both(
     metrics = {"untranspiled": measure(circuit, "untranspiled").as_row()}
     circuits: dict[str, object | None] = {"untranspiled": circuit}
 
-    control = transpile_conventional(circuit, backend, optimization_level, seed)
+    control = transpile_conventional(circuit, backend, optimization_level, seed, initial_layout)
     circuits[CONVENTIONAL] = control
-    metrics[CONVENTIONAL] = measure(
-        control, CONVENTIONAL, backend_name, f"preset pass manager, level {optimization_level}"
-    ).as_row()
+    note = f"preset pass manager, level {optimization_level}"
+    if initial_layout is not None:
+        note += f", layout pinned to {list(initial_layout)}"
+    metrics[CONVENTIONAL] = measure(control, CONVENTIONAL, backend_name, note).as_row()
 
     ai_circuit, note = transpile_ai(circuit, backend, optimization_level)
     circuits[AI] = ai_circuit

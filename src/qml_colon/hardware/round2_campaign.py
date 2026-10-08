@@ -165,15 +165,38 @@ def declare_plan(root: Path) -> AnalysisPlan:
     return AnalysisPlan.load(path)
 
 
-def campaign_name(tag: str, arm: str, submit: bool) -> tuple[str, str]:
+def campaign_name(tag: str, arm: str, submit: bool, control: bool = False) -> tuple[str, str]:
     """(file name, manifest entry) for an arm's record.
 
     A dry run gets its own of both, so it can never delete or overwrite the record
     of a real submission -- including one that was withheld by the budget gate.
+    A paired control (an arm re-run on another arm's exact qubits) is never named
+    campaign_*, so it can never replace the arm it is paired with.
     """
+    stem, entry = f"campaign_{tag}_{arm}", f"r2_{tag}_hardware_{arm}"
+    if control:
+        stem, entry = f"control_{tag}_{arm}", f"{entry}_control"
     if submit:
-        return f"campaign_{tag}_{arm}.json", f"r2_{tag}_hardware_{arm}"
-    return f"campaign_{tag}_{arm}.dryrun.json", f"r2_{tag}_hardware_{arm}_dryrun"
+        return f"{stem}.json", entry
+    return f"{stem}.dryrun.json", f"{entry}_dryrun"
+
+
+def paired_layout(root: Path, tag: str) -> list[int]:
+    """The physical qubits the dataset's mitigated arm ran on: what its control must use."""
+    path = hardware_dir(root) / f"campaign_{tag}_mitigated.json"
+    layout = json.loads(path.read_text(encoding="utf-8")).get("layout") if path.is_file() else None
+    if not layout:
+        raise Round2HardwareError(
+            f"no recorded layout for the {tag} mitigated arm at {path}; run the arm first, "
+            "or give --layout"
+        )
+    return list(layout)
+
+
+def physical_layout(circuit) -> list[int] | None:
+    """Virtual qubit i -> physical qubit, as the transpiler placed it."""
+    layout = getattr(circuit, "layout", None)
+    return list(layout.initial_index_layout(filter_ancillas=True)) if layout else None
 
 
 def declare_mitigation_plan(root: Path) -> AnalysisPlan:
@@ -216,9 +239,13 @@ def _subset(dataset: str, data: TrainingData, root: Path) -> tuple[EvaluationSub
 
 
 def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
-            account: str | None = None, backend_name: str | None = None) -> dict:
+            account: str | None = None, backend_name: str | None = None,
+            initial_layout: list[int] | None = None, control: bool = False) -> dict:
     root = root or repo_root()
     account = account or DEFAULT_PROFILE
+    if control and initial_layout is None:
+        # Amended R11: a control re-runs resilience 0 on the mitigated arm's own qubits.
+        initial_layout = paired_layout(root, DATASETS[dataset]["tag"])
     spec = DATASETS[dataset]
     tag = spec["tag"]
     weights_path = root / "artifacts" / "round2" / tag / "final" / "quantum_weights.npy"
@@ -244,7 +271,13 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
         raise Round2HardwareError(str(error)) from error
     info = resolve_backend(service=service, pinned_name=backend_name)
     backend = service.backend(info.name)
-    circuits, transpile_metrics = transpile_both(model.circuit, backend)
+    circuits, transpile_metrics = transpile_both(model.circuit, backend,
+                                                 initial_layout=initial_layout)
+    layout = physical_layout(circuits["conventional"])
+    if initial_layout is not None and layout != list(initial_layout):
+        raise Round2HardwareError(
+            f"{dataset}: asked for layout {list(initial_layout)}, transpiler placed {layout}"
+        )
 
     out_dir = hardware_dir(root)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -264,10 +297,13 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
         subset_hash=subset.content_hash(), weights_hash=hash_file(weights_path),
         arms=((arm, level),),
     )
-    file_name, entry_name = campaign_name(tag, arm, submit)
+    file_name, entry_name = campaign_name(tag, arm, submit, control)
     campaign_path = save_campaign(result, out_dir / file_name)
     payload = json.loads(campaign_path.read_text(encoding="utf-8"))
     payload["account_profile"] = account
+    payload["layout"] = layout
+    payload["layout_pinned"] = initial_layout is not None
+    payload["paired_control"] = control
     campaign_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     if submit:
         ledger.save(ledger_file)
@@ -276,6 +312,8 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
         "dataset": dataset, "arm": arm, "mode": "SUBMIT" if submit else "DRY RUN",
         "account_profile": account, "backend": info.name,
         "backend_pinned": backend_name is not None,
+        "layout": layout, "layout_pinned": initial_layout is not None,
+        "paired_control": control,
         "live_remaining_before_seconds": remaining,
         "model_config": provenance.describe()["model_config"],
         "live_two_qubit_gates": len(coverage.live_two_qubit),
@@ -313,6 +351,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--account", default=None,
                         help="credentials profile: whose account (and allowance) runs this")
     parser.add_argument("--backend", default=None, help="pin a device instead of least busy")
+    parser.add_argument("--layout", default=None,
+                        help="pin physical qubits, comma-separated, virtual qubit order")
+    parser.add_argument("--as-control", action="store_true",
+                        help="record as the paired control; qubits default to the "
+                             "dataset's mitigated arm's")
     parser.add_argument("--declare-mitigation-plan", action="store_true",
                         help="write the mitigation addendum now, and do nothing else")
     parser.add_argument("--submit", action="store_true", help="spends metered QPU time")
@@ -321,16 +364,19 @@ def main(argv: list[str] | None = None) -> int:
         plan = declare_mitigation_plan(repo_root())
         print(f"mitigation addendum declared at {plan.declared_at}")
         return 0
+    layout = [int(q) for q in args.layout.split(",")] if args.layout else None
     order = PRIORITY if args.priority else ((args.dataset, args.arm),)
     if not args.priority and not (args.dataset and args.arm):
         parser.error("give --priority, or both --dataset and --arm")
     try:
         for dataset, arm in order:
             row = run_arm(dataset, arm, args.submit, account=args.account,
-                          backend_name=args.backend)
+                          backend_name=args.backend, initial_layout=layout,
+                          control=args.as_control)
             jobs = ", ".join(f"{j['arm']}={j['status']}" for j in row["jobs"])
             print(f"{dataset:<8} {arm:<12} [{row['mode']}] {row['account_profile']} "
-                  f"{row['backend']}  "
+                  f"{row['backend']} qubits {row['layout']}"
+                  f"{' (paired control)' if row['paired_control'] else ''}  "
                   f"live 2q {row['live_two_qubit_gates']}/{row['total_two_qubit_gates']}  "
                   f"remaining {row['live_remaining_before_seconds']:.0f}s  {jobs}")
             print(json.dumps(row["jobs"], indent=1)[:600])
