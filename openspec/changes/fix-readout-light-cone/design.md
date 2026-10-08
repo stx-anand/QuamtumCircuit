@@ -254,6 +254,15 @@ paired control on `teammate3`, still the same day and the same qubits. The
 protocol of amendment 2 is otherwise unchanged; only the accounts and the date
 move.
 
+**Outcome (2026-10-08).** Arm 4 ran on `teammate2` (356 s) and its paired control
+on `teammate3` (110 s), both on `[0, 1, 2, 3, 16, 23, 22, 21]`. Against the paired
+control, the deviation fell from 0.1526 to 0.1420; the absolute reduction of
+0.0107 only just exceeds round 1's 0.0100; accuracy changed by −0.02 (inconclusive).
+The secondary comparison with arm 2 (+0.11 accuracy) is an artefact of an output
+shift on the poorer qubits meeting a miscalibrated zero threshold. The exploratory
+qubits-or-day check (day 1's qubits on day 2) kept 0.859 against 0.435: the cause
+is the placement, not the day.
+
 ### R12: Orchestration
 
 One resumable runner: each unit of work (a screening run, a selection, a final

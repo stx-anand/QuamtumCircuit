@@ -2739,3 +2739,68 @@ Whichever way it falls, the manuscript's wording follows it.
 ```powershell
 .venv\Scripts\python.exe scripts\r2_layout_control.py --question qubits-or-day --layout 55,59,75,74,73,79,93,94 --account default --record day_control --submit
 ```
+
+### 29.4 What ran (2026-10-08, `ibm_kingston`)
+
+| run | account | qubits | submitted–completed (UTC) | QPU s |
+|---|---|---|---|---|
+| qubits-or-day check: LC25000, resilience 0 | default | 55–94 (pinned) | 16:07:29–16:22:19 | 110 |
+| arm 4: NCT-CRC, resilience 2 | teammate2 | 0–23 (transpiler's choice) | 16:07:46–16:28:13 | 356 |
+| paired control: NCT-CRC, resilience 0 | teammate3 | 0–23 (pinned to arm 4) | 16:28:50–16:31:04 | 110 |
+
+Allowances left: default 270 s, teammate 134 s, teammate2 244 s, teammate3 490 s.
+
+### 29.5 Qubits or day: **the qubits**
+
+The check kept **0.859** of the ideal signal (deviation 0.0604, 0 disagreements),
+at least 0.75, so by the rule of §29.3 the cause is the placement. Same device,
+same day: chain 55–94 kept 0.859 and chain 0–23 0.435. The manuscript's sentence
+that the choice of qubits halved the signal now has the evidence it lacked; until
+this check it claimed more than had been shown.
+
+### 29.6 Arm 4 against its paired control (the primary comparison, amendment 2)
+
+| NCT-CRC | qubits | kept | mean \|hw − ideal\| | disagreements | accuracy |
+|---|---|---|---|---|---|
+| arm 2, resilience 0, Oct 7 | 55–94 | 0.851 | 0.0414 | 1 | 0.78 |
+| paired control, resilience 0, Oct 8 | 0–23 | 0.423 | 0.1526 | 12 | 0.91 |
+| arm 4, resilience 2, Oct 8 | 0–23 | 0.463 | 0.1420 | 10 | 0.89 |
+
+The addendum's hypotheses, on the primary comparison:
+1. Deviation reduced: yes, 0.1526 → 0.1420 (7%).
+2. Absolute reduction above round 1's 0.0100: 0.0107. Met by a margin too small to
+   read as support.
+3. No detectable accuracy change: supported. −0.02, CI [−0.05, 0.00], p 0.264.
+
+### 29.7 A trap: the secondary comparison says +0.11, conclusive
+
+Arm 4 against arm 2 gives accuracy +0.11, CI [0.05, 0.17]. That is **not** a
+mitigation effect. On the 0–23 chain the hardware shrinks the values and shifts
+them:
+
+| | fitted slope | fitted offset | flips up / down |
+|---|---|---|---|
+| NCT-CRC paired control | 0.517 | +0.0596 | 12 / 0 |
+| NCT-CRC arm 4 | 0.552 | +0.0566 | 10 / 0 |
+| LC25000 control (0–23) | 0.445 | −0.0198 | 0 / 3 |
+
+The NCT-CRC model's outputs sit low for the zero threshold (validation-calibrated
+threshold −0.0856; subset mean of ideal ⟨Z⟩ −0.153). The upward shift therefore
+moved 12 wrong decisions to right ones and none the other way. At the calibrated
+threshold the gain disappears:
+
+| accuracy at the calibrated threshold | ideal | resilience 0, good qubits | resilience 2, 0–23 | resilience 0, 0–23 |
+|---|---|---|---|---|
+| NCT-CRC (−0.0856) | 0.89 | 0.91 | 0.91 | 0.86 |
+| LC25000 (0.1459) | 0.97 | 0.97 | 0.94 | 0.92 |
+
+The offset has opposite signs on the two models on the same qubits, so it is not
+attributed to a single physical mechanism. Recorded in `hardware_analysis.json`
+(`fit_slope`, `fit_offset`, `flips_up`/`flips_down`, and
+`accuracy_at_calibrated_threshold`).
+
+### 29.8 State
+
+All round-2 hardware arms (1–4), both same-qubit controls and the qubits-or-day
+check have run. `fix-readout-light-cone`: every task complete. Figures regenerated;
+`hardware_qubits.png` shows all seven round-2 runs.

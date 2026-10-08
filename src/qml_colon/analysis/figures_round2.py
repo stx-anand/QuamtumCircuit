@@ -473,6 +473,7 @@ def figure_hardware_qubits(analysis: dict, output: Path) -> Path:
                        label="error mitigation (ZNE)")]
     axis.legend(handles=handles, loc="lower right", frameon=False, fontsize=8.5,
                 labelcolor=INK)
+    figure.subplots_adjust(left=0.36, right=0.98)
     figure.suptitle(_hardware_headline(runs), x=0.01, ha="left", fontsize=12, color=INK)
     figure.text(0.01, -0.02, "Round 2 on ibm_kingston, 100 frozen test images per run, 4,096 "
                 "shots, in the order they ran. The physical qubits are chosen by the compiler "
@@ -532,7 +533,8 @@ def figure_project_story(transfer: dict, hardware_r1: dict, analysis: dict | Non
         ("5  Real hardware", AQUA,
          f"{max(plain):.2f} vs {min(plain):.2f}" if plain else "-",
          "signal kept on two qubit chains",
-         "decisions matched simulation; " + _hardware_lesson(runs)),
+         "on good qubits the hardware tracked the simulator closely; "
+         + _hardware_lesson(runs)),
     ]
     figure, axis = plt.subplots(figsize=(15.5, 3.9), facecolor=SURFACE)
     axis.axis("off")

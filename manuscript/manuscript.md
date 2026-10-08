@@ -28,12 +28,12 @@ benefit, because the unmitigated arm was already at ceiling; the difference is
 not statistically distinguishable from zero. That circuit's readout had only 3 of
 its 14 CX gates in its light cone; the corrected circuit has all 21 inside it,
 and on hardware its expectation values deviate from ideal 2.3 times as much —
-yet accuracy is unchanged on both datasets. A same-device control then showed
-that the transpiler's day-to-day choice of physical qubits can by itself halve
-the signal reaching the readout (0.850 versus 0.435 of the ideal signal kept), an
-effect larger than error mitigation's: on the same qubits, mitigation lowered the
-deviation by about a tenth. Comparisons across hardware runs are confounded by
-qubit placement unless it is pinned.
+yet accuracy is unchanged on both datasets. Same-device controls then showed
+that the transpiler's choice of physical qubits can by itself halve the signal
+reaching the readout: on one day, one chain of qubits kept 0.859 of the ideal
+signal and another 0.435. Error mitigation, compared on the same qubits, lowered
+the deviation by 11% on one dataset and 7% on the other. Comparisons across
+hardware runs are confounded by qubit placement unless it is pinned.
 
 Third, and most consequential: whether the model transferred to an
 independent cohort was decided by a structural property nobody had measured —
@@ -593,12 +593,45 @@ mitigated arm's exact qubits on the same day:
 | resilience 2, day 2 | 0–23 | 0.496 | 0.2122 | 2 / 100 | 0.93 |
 
 On the same qubits, mitigation lowered the deviation from 0.2382 to 0.2122, about a
-tenth, with no detectable accuracy change. The choice of qubits halved the signal;
-mitigation recovered a small part of it. The NCT-CRC unmitigated arm, run on the
+tenth, with no detectable accuracy change. The NCT-CRC unmitigated arm, run on the
 same qubits as LC25000's on day 1, kept 0.851 — the same attenuation for a
 different model and different inputs, consistent with a property of the qubits
-rather than of the data. The NCT-CRC mitigated arm will run with a same-day
-control on its own qubits, declared as its primary comparison.
+rather than of the data.
+
+That control changed the qubits and the day together. A second exploratory check,
+declared before it ran, re-ran resilience 0 on day 1's qubits on day 2: it kept
+0.859 of the signal, with deviation 0.0604 and no disagreements. On one device on
+one day, one chain of qubits kept 0.859 and another 0.435: the placement, not the
+day.
+
+The NCT-CRC mitigated arm then ran under a further amendment, also declared
+beforehand: on the layout chosen that day and, immediately after, with a
+resilience-0 control on the same qubits as its primary comparison. The
+transpiler again chose qubits 0–23.
+
+| NCT-CRC, `ibm_kingston` | qubits | signal kept | mean \|hw − ideal\| | disagreements | accuracy |
+|---|---|---|---|---|---|
+| resilience 0, day 1 (arm 2) | 55–94 | 0.851 | 0.0414 | 1 / 100 | 0.78 |
+| resilience 0, day 2 (paired control) | 0–23 | 0.423 | 0.1526 | 12 / 100 | 0.91 |
+| resilience 2, day 2 (arm 4) | 0–23 | 0.463 | 0.1420 | 10 / 100 | 0.89 |
+
+Against its paired control, mitigation lowered the deviation from 0.1526 to 0.1420
+(7%), with no detectable change in accuracy (−0.02, 95% CI −0.05 to 0.00,
+p = 0.26). The absolute reduction, 0.0107, exceeds round 1's 0.0100 by too little to
+read as support for the second hypothesis.
+
+Against arm 2, the declared secondary comparison, accuracy rose by 0.11 (95% CI
+0.05 to 0.17). The difference is statistically clear, and it is **not** a
+mitigation effect. On the poorer qubits the hardware both shrank the values and
+shifted them: the fitted offset is +0.06 for NCT-CRC (and −0.02 for LC25000, so
+it depends on the model, not only on the qubits). Every NCT-CRC decision that
+flipped went upward. This model's outputs sit low relative to the zero threshold,
+which is why its validation-calibrated threshold is −0.0856; the shift happened
+to correct errors that the zero threshold made. At the calibrated threshold, the
+ideal model scores 0.89 on this subset, arm 2 0.91, arm 4 0.91 and the paired
+control 0.86. On poorer qubits and at an uncalibrated threshold, hardware can
+therefore score above the noise-free model. That is an artefact, and we do not
+report it as an improvement.
 
 ### 3.4 Transpilation
 
@@ -800,9 +833,12 @@ zero-disagreement result was obtained with 3 of 14 CX gates in the readout's
 light cone, on one device in August; round 2's, with all 21 inside it, on a
 different device in October, and on different physical qubits from day to day.
 The LC25000 mitigated arm's declared comparison is with an arm on other qubits;
-the same-qubit control that separates the two effects is exploratory. The NCT-CRC
-mitigated arm has not yet run. Each hardware arm covers 100 samples, and runs used
-two accounts (the primary and a team member's) on the same device.
+the same-qubit controls that separate the two effects are exploratory. Each
+hardware arm covers 100 samples. Runs used four IBM accounts, the primary and
+three team members' own, on the same device, with each allowance accounted
+separately. At the pre-declared zero threshold, runs on poorer qubits can score
+above the noise-free model through an output shift that interacts with a
+miscalibrated threshold (section 3.3b).
 
 **No patient-level grouping within either NCT-CRC archive.** Patient identifiers
 are not distributed, so our train/validation division is per-image and its

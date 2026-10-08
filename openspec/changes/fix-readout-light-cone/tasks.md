@@ -56,8 +56,8 @@
 - [x] 9.2 Support a team member's own account as a named credentials profile, with one cost ledger per account and the account recorded on every arm; verify an unknown profile fails rather than falling back
 - [x] 9.3 Declare the mitigation addendum before the first mitigated job; verify the analysis refuses mitigated results that it does not predate
 - [x] 9.4 Run arm 3 (LC25000, resilience 2) on `ibm_kingston` within the gate; verify job ID, QPU seconds, and account are recorded
-- [ ] 9.5 Run arm 4 (NCT-CRC, resilience 2) and, the same day, its paired same-qubit control (amendments 2-3): arm 4 on `teammate2`, control on `teammate3`, 2026-10-08
-- [ ] 9.6 Analyse resilience 2 against resilience 0 per dataset under the addendum, and record the results in the manuscript, study material, and log
+- [x] 9.5 Run arm 4 (NCT-CRC, resilience 2) and, the same day, its paired same-qubit control (amendments 2-3): arm 4 on `teammate2`, control on `teammate3`, 2026-10-08
+- [x] 9.6 Analyse resilience 2 against resilience 0 per dataset under the addendum, and record the results in the manuscript, study material, and log
 - [x] 9.7 Exploratory layout control (declared in the session log before submission): resilience 0 on the LC25000 mitigated job's exact layout, to separate qubit/day loss from mitigation-setting loss
 - [x] 9.8 Pin physical qubits (`--layout`) and record a paired control (`--as-control`, defaulting to the mitigated arm's qubits) without replacing any arm; record every arm's layout, backfilling earlier ones from the submitted circuits
-- [ ] 9.9 Exploratory qubits-or-day check (declared in the session log section 29 before submission): resilience 0 on the 2026-10-07 qubits on 2026-10-08; correct the manuscript's wording to what it shows
+- [x] 9.9 Exploratory qubits-or-day check (declared in the session log section 29 before submission): resilience 0 on the 2026-10-07 qubits on 2026-10-08; correct the manuscript's wording to what it shows

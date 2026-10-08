@@ -354,6 +354,27 @@ counted from 0 as in the logs. Rings mark the epoch kept: 9 for LC25000 (0.9949)
 rate is high for this circuit. A lower rate was not tried, because it was not in
 the declared search; the epoch kept was chosen on validation data only.
 
+## 14. `hardware_qubits.png` — where the circuit lands
+
+**What it shows.** Every round-2 hardware run, in the order they ran. Each dot is
+the share of the ideal signal that reached the readout (1 = everything).
+- **Colour** is the chain of physical qubits: blue 55–94, orange 0–23.
+- **Shape** is the mitigation: circle none, diamond error mitigation (ZNE).
+
+**Read it in one sentence.** Blue runs keep about 0.85 on both days, orange runs
+about 0.43, and mitigation (diamonds) adds only a little. The qubits matter more
+than the mitigation.
+
+**What to say.**
+
+> The compiler picks physical qubits from each day's calibration. The same
+> circuit kept 86% of its signal on one chain and 43% on another, on the same day.
+> Error mitigation on the same qubits recovered only 7–11% of the error.
+
+**If asked "then why is accuracy sometimes higher on hardware?"** An output shift
+on the poorer qubits happens to correct the model's miscalibrated zero threshold.
+At the calibrated threshold the advantage disappears (manuscript §3.3b).
+
 ## 15. `project_story.png` — the whole project on one slide
 
 Five cards, each with its headline number: works internally (0.9875) → fails on

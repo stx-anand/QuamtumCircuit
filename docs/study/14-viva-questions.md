@@ -387,9 +387,9 @@ transfers; it does not win. We make no advantage claim.
 
 **Q. What would you do with more time?**
 A lower learning rate (training oscillated on NCT-CRC), more epochs, and a second
-external cohort. On hardware, the NCT-CRC mitigated arm with its same-qubit
-control (scheduled after 5 November), and repeated runs on fixed qubits across
-days to measure how much placement varies.
+external cohort. On hardware: repeated runs on fixed qubits across days, to
+measure how much placement varies; and choosing qubits before running rather than
+leaving it to the day's calibration.
 
 **Q. Your round-2 mitigation made the results worse. Why report it?**
 Because the declared comparison said so: deviation 0.0644 → 0.2122. Then we found
@@ -400,10 +400,21 @@ the signal, and on those qubits mitigation helped a little (0.2382 → 0.2122). 
 report the declared result and the explanation, and labelled the control
 exploratory.
 
+**Q. On some hardware runs accuracy was higher than the simulator's. How?**
+It isn't a real improvement. On the poorer qubits the hardware shrank the outputs
+and shifted them up by about 0.06. Our NCT-CRC model's outputs sit too low for
+the zero threshold (its calibrated threshold is −0.0856), so the shift happened to
+fix decisions; all 12 flips went upward. At the calibrated threshold the
+advantage disappears: simulator 0.89, same-qubit control 0.86.
+
+**Q. How do you know it was the qubits and not just a bad day?**
+We put the circuit back on the previous day's qubits on the same day. It kept
+0.859 of the signal, against 0.435 on the other qubits a few hours earlier.
+
 **Q. Did you use several IBM accounts to get more QPU time?**
-One run used a teammate's own account for this project. Each account's
-allowance is separate and accounted separately, and every run records which
-account it used. We did not create accounts to add free time.
+Some runs used teammates' own accounts. They are members of this project team,
+and each used their own allowance. Each account is accounted separately, and
+every run records which account it used.
 
 ---
 

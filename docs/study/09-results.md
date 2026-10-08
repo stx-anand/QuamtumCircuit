@@ -398,18 +398,33 @@ Declared comparison (mitigated vs the day-1 unmitigated arm): deviation rose,
 0.0644 → 0.2122, so hypotheses 1–2 of the addendum were not supported; accuracy
 change inconclusive (hypothesis 3 supported). The same-qubit control (exploratory,
 declared first) shows why: on the same qubits mitigation *lowered* the deviation
-(0.2382 → 0.2122). The NCT-CRC mitigated arm is scheduled with its own same-day
-control, after 2026-11-05.
+(0.2382 → 0.2122). A qubits-or-day check (7 October's qubits on 8 October) kept
+0.859: the cause is the placement, not the day.
+
+### Round 2 mitigation (NCT-CRC), with its paired control
+
+| NCT-CRC, `ibm_kingston` | qubits | signal kept | mean \|hw − ideal\| | disagreements | accuracy |
+|---|---|---|---|---|---|
+| resilience 0, day 1 (arm 2) | 55–94 | 0.851 | 0.0414 | 1 / 100 | 0.78 |
+| resilience 0, day 2 (paired control) | 0–23 | 0.423 | 0.1526 | 12 / 100 | 0.91 |
+| resilience 2, day 2 (arm 4) | 0–23 | 0.463 | 0.1420 | 10 / 100 | 0.89 |
+
+Primary comparison (amendment 2, same qubits, same day): deviation 0.1526 →
+0.1420 (7%); accuracy −0.02, CI [−0.05, 0.00], p 0.26 (inconclusive). The
+secondary comparison against arm 2 shows +0.11 accuracy (CI [0.05, 0.17]), which
+is an artefact: an upward output shift on the poorer qubits (+0.06) corrected the
+zero threshold. At the calibrated threshold (−0.0856), the scores are simulator
+0.89, arm 2 0.91, arm 4 0.91 and paired control 0.86.
 
 ## 9.16 Project scale
 
 | | |
 |---|---|
-| Source code | 11,423 lines across 50 modules |
-| Tests | 5,576 lines across 26 files |
-| Tests passing | **507** (524 collected; 17 need data, network or credentials) |
-| Recorded artifacts | 175, manifest verified in both directions |
-| Figures | 8, all regenerable from artifacts |
+| Source code | 12,082 lines across 51 modules |
+| Tests | 5,675 lines across 27 files |
+| Tests passing | **520** (537 collected; 17 need data, network or credentials) |
+| Recorded artifacts | 187, manifest verified in both directions |
+| Figures | 15, all regenerable from artifacts |
 | Datasets | 2 — LC25000 (internal) and NCT-CRC (external) |
 
 ---

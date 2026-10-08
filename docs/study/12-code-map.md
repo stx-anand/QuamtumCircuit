@@ -1,6 +1,6 @@
 # 12 — Code Map
 
-11,423 lines of implementation across 50 modules, 5,576 lines of tests across 26
+12,082 lines of implementation across 51 modules, 5,675 lines of tests across 27
 files. Every stage runs as `python -m qml_colon.<module>`.
 
 ## 12.1 Directory layout
@@ -101,7 +101,7 @@ for circuit structure, and `describe()` produces the manifest record.
 | `baselines.py` | 223 | Three classical control arms; `assert_matching_inputs()` refuses mismatched feature or split hashes. |
 | `shot_noise.py` | 290 | The shot-noise bridge; margin analysis; exits non-zero when the margin fails. |
 | `hardware_analysis.py` | 388 | `paired_group_test()`; per-sample ideal/unmitigated/mitigated table; conclusive-versus-inconclusive verdicts; transpilation reporting. |
-| `figures.py` | 699 | All eight figures and three tables, built from recorded artifacts only. |
+| `figures.py` | 705 | All fifteen figures and three tables, built from recorded artifacts only (seven of them via `figures_round2.py`). |
 
 ### Infrastructure
 
@@ -336,7 +336,7 @@ survive until after a multi-hour download.
 | `quantum/provenance.py` | 145 | Every weights file gets a `.config.json` sidecar; every evaluator builds its circuit from it. Legacy weights → round-1 config, marked *inferred* |
 | `round2.py` | 510 | The pre-registered runner: rules record, stage A/B screening, selection rule, final training, single test evaluation, control B. Resumable, parallel-safe, wake lock |
 | `hardware/round2_campaign.py` | 390 | Round-2 hardware in amended R11 order; ceiling from the chosen account's live allowance, one ledger per account; `--account`, `--backend`, `--layout`, `--as-control` (paired control on the mitigated arm's qubits); dry runs and controls can never overwrite an arm's record |
-| `analysis/round2_hardware.py` | 294 | Ideal vs hardware for round 2, set against round 1; signal retention; mitigated vs unmitigated under the addendum; same-qubit control (planned preferred, exploratory labelled); account, device, dates and qubits per arm |
+| `analysis/round2_hardware.py` | 342 | Ideal vs hardware for round 2, set against round 1; signal retention, fitted slope and offset, flips up/down, accuracy at the calibrated threshold; diagnostics; mitigated vs unmitigated under the addendum; same-qubit control (planned preferred, exploratory labelled); account, device, dates and qubits per arm |
 
 Changed: `manifest/store.py` (cross-process lock and merge-on-save — two writers
 used to erase each other's records), `hardware/execution.py` (`arms` parameter;
@@ -351,9 +351,15 @@ components 0–2), `analysis/figures.py` (dose-response figure), `reproduce.py`
 | `test_coverage.py` | 21 | the hand derivation for qubit 0; full coverage for qubit 7; the guard |
 | `test_provenance.py` | 15 | sidecar round-trip; legacy inference pinned to literals; wrong circuit refused |
 | `test_round2.py` | 17 | selection rule and every tie-break; rules declared once, drift refused |
-| `test_round2_hardware.py` | 25 | priority, live ceiling, deviation and retention, usage accessor, per-account ledgers, mitigation addendum, dry-run and control naming, layout pinning |
+| `test_round2_hardware.py` | 27 | priority, live ceiling, deviation and retention, usage accessor, per-account ledgers, mitigation addendum, dry-run and control naming, layout pinning |
 | `test_manifest_concurrency.py` | 8 | three processes writing one manifest lose nothing |
 
-Scripts added 2026-10-08: `scripts/r2_layout_control.py` (155 lines), the
-exploratory same-qubit control for the LC25000 mitigated arm (declared in
-`docs/logs.md` §28.5 before it ran).
+Scripts added 2026-10-08: `scripts/r2_layout_control.py` (181 lines), the
+exploratory hardware controls: same-qubit (`--question mitigation-or-qubits`,
+logs §28.5) and qubits-or-day (`--question qubits-or-day`, logs §29.3), each
+declared before it ran.
+
+| file | lines | purpose |
+|---|---|---|
+| `analysis/figures_round2.py` | 602 | The overview figures: circuit diagram and light cone (read from the qiskit circuit, liveness from `quantum/coverage.py`), pipeline, results, round-2 training, hardware placement, project story |
+| `tests/test_figures_round2.py` | 79 | 11 tests: every gate drawn, the ladder as a staircase, greyed gates exactly those outside the light cone, hardware runs in submission order, the lesson follows the declared rule |

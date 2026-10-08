@@ -65,14 +65,33 @@ def signal_retention(ideal: np.ndarray, hardware: np.ndarray) -> float:
 
 
 def deviation_summary(ideal: np.ndarray, hardware: np.ndarray, threshold: float) -> dict:
+    """How hardware departs from ideal: scale, offset, spread, and decisions that flip.
+
+    The fit `hardware = slope * ideal + offset` separates shrinkage toward zero
+    (noise) from a shift (e.g. decay toward |0>, which pushes <Z> up). A shift can
+    move values across the threshold in one direction only -- `flips_up` against
+    `flips_down` shows which.
+    """
     deviation = np.abs(hardware - ideal)
+    slope, offset = np.polyfit(ideal, hardware, 1)
+    above_ideal, above_hw = ideal > threshold, hardware > threshold
     return {
         "signal_retention": signal_retention(ideal, hardware),
+        "fit_slope": float(slope),
+        "fit_offset": float(offset),
         "mean_abs_deviation": float(deviation.mean()),
         "max_abs_deviation": float(deviation.max()),
         "correlation_with_ideal": float(np.corrcoef(ideal, hardware)[0, 1]),
-        "disagreements": int(((hardware > threshold) != (ideal > threshold)).sum()),
+        "disagreements": int((above_hw != above_ideal).sum()),
+        "flips_up": int((above_hw & ~above_ideal).sum()),
+        "flips_down": int((above_ideal & ~above_hw).sum()),
     }
+
+
+def calibrated_accuracy(values: dict[str, np.ndarray], labels: np.ndarray,
+                        threshold: float) -> dict[str, float]:
+    """Accuracy of each arm at the validation-calibrated threshold (round-2 evaluation)."""
+    return {arm: float(((v > threshold) == (labels == 1)).mean()) for arm, v in values.items()}
 
 
 def mitigation_summary(ideal: np.ndarray, unmitigated: np.ndarray, mitigated: np.ndarray,
@@ -194,7 +213,11 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
             threshold, significance=mitigation_plan.significance_threshold,
         )
 
-    control_block = None
+    evaluation = root / "artifacts" / "round2" / tag / "test_evaluation.json"
+    calibrated = (json.loads(evaluation.read_text(encoding="utf-8")).get("threshold_calibrated")
+                  if evaluation.is_file() else None)
+
+    control_block, control_values = None, None
     found = same_qubit_control(root, tag)
     if found and found[0].get("expectations", {}).get("unmitigated"):
         payload, exploratory = found
@@ -219,16 +242,16 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
         if path.name.endswith(".dryrun.json"):
             continue
         payload = json.loads(path.read_text(encoding="utf-8"))
-        values = payload.get("expectations", {}).get("unmitigated")
-        if not values:
+        recorded = payload.get("expectations", {}).get("unmitigated")
+        if not recorded:
             continue
-        values = np.asarray(values, dtype=float)
+        recorded = np.asarray(recorded, dtype=float)
         diagnostics.append({
             "record": path.stem, "exploratory": True, "question": payload.get("question"),
             "layout": payload.get("layout"), "verdict": payload.get("verdict"),
             "provenance": arm_provenance(payload, "unmitigated"),
-            "deviation": deviation_summary(ideal, values, threshold),
-            "accuracy": float(((values > threshold) == (labels == 1)).mean()),
+            "deviation": deviation_summary(ideal, recorded, threshold),
+            "accuracy": float(((recorded > threshold) == (labels == 1)).mean()),
         })
 
     return {
@@ -241,6 +264,13 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
         "arms": to_rows(metric_sets),
         "deviations": deviations,
         "comparisons": comparisons,
+        "calibrated_threshold": calibrated,
+        "accuracy_at_calibrated_threshold": (
+            calibrated_accuracy(
+                {**values, **({"same_qubit_control": control_values}
+                              if control_block else {})}, labels, calibrated)
+            if calibrated is not None else None
+        ),
         "mitigation": mitigation,
         "same_qubit_control": control_block,
         "diagnostics": diagnostics,

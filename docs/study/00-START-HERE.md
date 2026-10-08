@@ -81,7 +81,8 @@ the classical 0.982. See `04` §4.5a and `15`.
 | **Quantum round 2 (Z on q7, sees all 8), ROC-AUC** | **0.9680**, 95% CI [0.9598, 0.9746] |
 | Quantum round 2, balanced accuracy (validation-calibrated threshold) | 0.8774 |
 | Round 2 on hardware (`ibm_kingston`), accuracy ideal → hardware | 0.79 → 0.78 (NCT-CRC), 0.91 → 0.91 (LC25000) |
-| Same circuit, same device, different physical qubits: signal kept | 0.850 vs **0.435** — placement mattered more than error mitigation |
+| Same circuit, same device, same day, different physical qubits: signal kept | 0.859 vs **0.435**: placement mattered more than error mitigation |
+| Error mitigation on the same qubits: deviation reduced by | 11% (LC25000), 7% (NCT-CRC); no detectable accuracy change |
 
 ## What we claim, and what we do not
 

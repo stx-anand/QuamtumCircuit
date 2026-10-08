@@ -185,6 +185,26 @@ def test_shrinkage_without_crossing_is_not_a_disagreement():
     assert d["mean_abs_deviation"] > 0
 
 
+def test_an_offset_moves_decisions_one_way_only():
+    """Decay toward |0> adds to <Z>: values near the threshold cross upward, never down."""
+    ideal = np.array([0.6, -0.6, -0.05, -0.04, 0.5, -0.5])
+    hardware = 0.5 * ideal + 0.06
+    d = deviation_summary(ideal, hardware, 0.0)
+    assert d["fit_slope"] == pytest.approx(0.5)
+    assert d["fit_offset"] == pytest.approx(0.06)
+    assert (d["flips_up"], d["flips_down"]) == (2, 0)
+    assert d["disagreements"] == 2
+
+
+def test_calibrated_accuracy_uses_the_given_threshold():
+    from qml_colon.analysis.round2_hardware import calibrated_accuracy
+
+    labels = np.array([1, 0, 1, 0])
+    values = {"ideal": np.array([-0.05, -0.2, 0.3, -0.3])}
+    assert calibrated_accuracy(values, labels, 0.0)["ideal"] == 0.75
+    assert calibrated_accuracy(values, labels, -0.1)["ideal"] == 1.0
+
+
 def test_mitigation_summary_reports_the_reduction():
     from qml_colon.analysis.round2_hardware import mitigation_summary
 

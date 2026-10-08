@@ -393,4 +393,31 @@ day** (`--as-control`), declared as its primary comparison before it runs.
 > **Lesson:** on today's devices, *where* the circuit lands can matter more than
 > whether it is mitigated. Compare hardware runs only on the same qubits.
 
+### Qubits or day? And the NCT-CRC mitigated run
+
+That control changed two things at once, the qubits and the day. A second check,
+declared before it ran, put the circuit back on **7 October's qubits on 8
+October**: it kept **0.859** of the signal, with no disagreements. So on the same
+device on the same day, one chain kept 0.859 and the other 0.435. The cause is
+the placement, not the day.
+
+Two more teammates' accounts then let the NCT-CRC mitigated run happen the same
+day, with its **paired control** (same qubits, no mitigation) straight after:
+
+| NCT-CRC, `ibm_kingston` | qubits | signal kept | mean \|hw − ideal\| | disagreements | accuracy |
+|---|---|---|---|---|---|
+| resilience 0, day 1 (arm 2) | 55–94 | 0.851 | 0.0414 | 1 / 100 | 0.78 |
+| resilience 0, day 2 (paired control) | 0–23 | 0.423 | 0.1526 | 12 / 100 | 0.91 |
+| resilience 2, day 2 (arm 4) | 0–23 | 0.463 | 0.1420 | 10 / 100 | 0.89 |
+
+On the same qubits, mitigation lowered the deviation by 7% (0.1526 → 0.1420), and
+accuracy did not change detectably.
+
+**A trap in this table.** On the poorer qubits, hardware accuracy (0.89–0.91) is
+*higher* than the simulator's (0.79). Noise did not help. The hardware shrank the
+values *and shifted them up* (+0.06). This model's outputs sit too low for the zero
+threshold, which is why its validation-calibrated threshold is −0.0856, so an upward
+shift happens to fix decisions. At the calibrated threshold, the advantage
+disappears: simulator 0.89, paired control 0.86.
+
 **Next:** `08-statistics.md`
