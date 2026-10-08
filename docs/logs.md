@@ -2507,3 +2507,49 @@ regenerated or supplied separately.
 
 The pinned environment installs and passes on Ubuntu with Python 3.12, not only
 on the Windows machine it was developed on.
+
+## 27. Hardware status, the allowance window, and a gate that can never pass (2026-10-08)
+
+### 27.1 What has run on hardware
+
+| round | dataset | arm | device | date | QPU s |
+|---|---|---|---|---|---|
+| 1 | LC25000 | unmitigated | `ibm_marrakesh` | 2026-08-17 | 111 |
+| 1 | LC25000 | mitigated (resilience 2) | `ibm_marrakesh` | 2026-08-17 | 357 |
+| 2 | LC25000 | unmitigated | `ibm_kingston` | 2026-10-07 | 110 |
+| 2 | NCT-CRC | unmitigated | `ibm_kingston` | 2026-10-07 | 110 |
+| 2 | LC25000 | mitigated | — | — | withheld (estimate 606 s) |
+
+All hardware arms score the frozen 100-sample subsets at 4,096 shots. Training
+and the full test-set evaluations are statevector simulation by design; a full
+test set on hardware would cost about 1.1 s per image (LC25000 1,474 images,
+NCT-CRC 1,974), several months of Open Plan allowance each.
+
+### 27.2 The allowance is a rolling 28-day window
+
+`service.usage()` reports the period as exactly the 28 days before the query.
+August's 468 s had already rolled off; the 220 s spent on 2026-10-07 (jobs at
+21:31 and 21:36 UTC) rolls off on **2026-11-04 after 21:37 UTC**. From then the
+account has 600 s again. Now: 380 s.
+
+### 27.3 The cost gate can never pass a mitigated arm on this plan
+
+`hardware/cost.py` applies the 1.3 safety factor twice for resilience 2: to the
+seconds per shot (2.71e-4 → 3.52e-4) and to the multiplier (3.22 → 4.19). The
+compound margin is 1.69x, so the gate estimates 606 s for an arm that measured
+357 s at the same size in round 1. Even a full 600 s allowance gives a 585 s
+ceiling. As written, the round-2 mitigated arm can never be submitted from an
+Open Plan account, and round 1's own mitigated arm would be refused today.
+
+With the factor applied once, the estimate is 467 s: still 1.3x the measured
+cost, and below the 585 s ceiling a full window allows. Round-2 unmitigated
+measured 110 s against round 1's 111 s, so the per-shot calibration still holds
+on `ibm_kingston`. Not changed yet; recorded for decision.
+
+### 27.4 A second IBM account was offered
+
+A second key (`APIs/apikey1.json`) was checked against IBM without printing it:
+it belongs to a **different** IBM Cloud account, also on the free Open Plan,
+with 600 s unused. Not used. Same position as §19: pooling free accounts to
+exceed the per-account allowance is not something this project does. The file
+stays gitignored and is not loaded into `credentials.local.toml`.
