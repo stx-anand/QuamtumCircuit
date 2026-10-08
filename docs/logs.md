@@ -2553,3 +2553,80 @@ it belongs to a **different** IBM Cloud account, also on the free Open Plan,
 with 600 s unused. Not used. Same position as §19: pooling free accounts to
 exceed the per-account allowance is not something this project does. The file
 stays gitignored and is not loaded into `credentials.local.toml`.
+
+## 28. Round 2, resilience 2 on LC25000 — and a control declared before it runs (2026-10-08)
+
+### 28.1 Changes made first (§27 follow-up, commit `75e52e2`)
+
+- Cost gate: safety factor applied once (stage 2). Mitigated estimate 606 s → 467 s.
+- R11 amended **before any mitigated job**: arm 4 (NCT-CRC, resilience 2) added;
+  mitigated arms pinned to `ibm_kingston`; a team member's own account may run
+  arms, each account with its own ledger; mitigation addendum declared
+  2026-10-08T12:31:20Z with three hypotheses (design R11).
+- The teammate's account is the user's teammate on this project, using their own
+  allowance (profile `teammate`). This differs from §19/§27.4, where the question
+  was pooling extra free accounts.
+
+### 28.2 What ran
+
+| arm | account | device | submitted | completed | QPU s |
+|---|---|---|---|---|---|
+| LC25000 resilience 2 | teammate | `ibm_kingston` | 12:32:54Z | 12:39:05Z | **356** (estimate 467; round 1 357) |
+
+Usage was read back from IBM at completion, so this time it needed no backfill.
+Teammate allowance: 244 s left.
+
+### 28.3 Result: mitigation made the values worse
+
+| LC25000 | resilience 0 (Oct 7) | resilience 2 (Oct 8) |
+|---|---|---|
+| mean \|hardware − ideal\| | 0.0644 | **0.2122** |
+| correlation with ideal | 0.9994 | 0.9915 |
+| disagreements | 2 / 100 | 2 / 100 |
+| accuracy (ideal 0.91) | 0.91 | 0.93 |
+
+Against the addendum: hypothesis 1 (reduces deviation) **not supported**; hypothesis
+2 (larger absolute reduction than round 1's 0.0100) **not supported**;
+hypothesis 3 (no detectable accuracy change) **supported**: +0.02, CI [0.00, 0.0625],
+p 0.688, inconclusive.
+
+### 28.4 Diagnosis: the loss is upstream of the extrapolation
+
+Fitted scale of hardware on ideal (1 = the full signal kept):
+
+| | kept |
+|---|---|
+| resilience 0, Oct 7, physical qubits 55–94 | 0.850 |
+| resilience 2, noise factor 1 | **0.467** |
+| resilience 2, noise factor 3 / 5 | 0.408 / 0.365 |
+| exponential extrapolation to zero (reported) | 0.496 |
+
+The extrapolation behaved: it moved the values *away* from zero, as it should. But
+at noise factor 1, which is the circuit itself, the mitigated job kept less than
+half the signal, against 85% for the resilience-0 job. ZNE can only undo loss that
+grows when the circuit is stretched, and this loss did not grow with it.
+
+The two jobs ran on **different physical qubits**. The transpiler re-chooses them
+from each day's calibration: Oct 7 used `[55, 59, 75, 74, 73, 79, 93, 94]` (readout
+on 94); Oct 8 used `[0, 1, 2, 3, 16, 23, 22, 21]` (readout on 21), read from the
+submitted circuit. Both jobs measured `Z` on their layout's readout qubit (verified).
+The Oct 8 chain includes qubit 22 (T1 64 µs, against 195–364 µs for the others)
+next to the readout end. Three explanations remain: the qubits, the day, or the
+mitigation settings themselves (gate and measurement twirling, TREX).
+
+### 28.5 Declared before submission: a layout control (exploratory)
+
+`scripts/r2_layout_control.py` runs **resilience 0** (no twirling, no TREX, no ZNE)
+on the mitigated job's exact layout `[0, 1, 2, 3, 16, 23, 22, 21]`, same device,
+same day, teammate account (estimate 146 s; 244 s available). Same frozen subset,
+same weights.
+
+Decision rule on the fitted scale, fixed now:
+
+- **≥ 0.75**: the base-level loss belongs to the mitigation settings.
+- **≤ 0.55**: it belongs to the qubits or the day; mitigation is cleared, and
+  ZNE's own effect is the 0.467 → 0.496 step.
+- **otherwise**: mixed; reported as inconclusive.
+
+Exploratory: outside R11 and the addendum, reported as such. Its record is
+`diagnostic_lc_layout_control.json`, which the round-2 analysis does not read.
