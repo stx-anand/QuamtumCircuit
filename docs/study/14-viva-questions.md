@@ -448,8 +448,9 @@ exactly that direction.
 No, but it narrows it. Zero disagreements was achieved with only 3 of 14 CX gates
 able to carry noise to the measured qubit. Round 2, with all 21 inside the light
 cone, deviated from ideal 2.3× as much and had 2 disagreements in 100 — but the
-same accuracy. More noise in the numbers, same decisions. (Different device and
-date, so it is not a controlled comparison.)
+same accuracy. More noise in the numbers, same decisions. It is not a controlled
+comparison: the device and date differ, and so do the physical qubits, which we
+later found can matter even more: on one device on one day, the same circuit kept 0.859 of its signal on one chain of physical qubits and 0.435 on another.
 
 **Q. And the classical comparison?**
 The inputs were identical, the information was not: 8 components for the

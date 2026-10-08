@@ -386,10 +386,15 @@ from the results, not typed in.
 
 ## If you only have three minutes
 
-Show **figure 4** (it ran faithfully on real hardware), **figure 7** (round 1
-failed on a new cohort, round 2 did not), and **figure 8** (why: the readout's
-light cone). That is the whole argument: a careful engineering path, an external
-test that exposed a defect no internal check caught, and the measured fix.
+Show **figure 15** (the project in five steps), then **figure 11** (why round 1
+failed: the light cone), **figure 12** (the fix transfers) and **figure 14**
+(on hardware, the qubits mattered more than mitigation). That is the whole
+argument: an external test exposed a defect no internal check caught, the fix was
+measured under rules set first, and real hardware taught a lesson of its own.
+
+For a more technical audience: figure 4 (round 1 ran faithfully on hardware),
+figure 7 (validation against test for every arm), figure 8 (the dose-response that
+proves the cause).
 
 If the audience is engineering-minded rather than clinical, swap figure 5 for
 **figure 1** — the 28-fold gate-count reduction that made hardware execution
@@ -409,6 +414,10 @@ possible at all.
 > And the result we did not expect: our first circuit's readout could only see
 > three of its eight inputs. It passed every internal check and failed on a new
 > cohort; with the readout moved, it transfers at test AUC 0.97.
+
+> On real hardware, where the circuit landed mattered more than error mitigation:
+> the same circuit kept 86% of its signal on one set of qubits and 43% on another,
+> on the same day.
 
 ---
 

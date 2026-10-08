@@ -290,19 +290,62 @@ default was allowed to move.
 
 ---
 
-## 11.10 What this record is for
+## 11.10 Hardware, second pass: what the mitigated runs exposed
 
-Four of these defects would have silently corrupted a published result:
+**The cost gate could never pass a mitigated run.** It applied its 1.3 safety
+factor twice for resilience 2 (1.69× overall): 606 s for a run measured at 357 s,
+more than a whole 600 s allowance. The gate looked as if it was being careful;
+in fact it made the planned run impossible. Fixed (applied once, 467 s), with a
+test that each measured round-1 run is over-estimated by the factor exactly once.
+
+**QPU usage was never recorded.** An accessor mismatch with the runtime library
+left the local ledger at zero, in round 1 too. The live allowance from IBM kept
+the gate correct. Fixed and backfilled from IBM; usage is now read at completion.
+
+**A dry run deleted a real record.** Dry runs clean up after themselves, and one
+reused the real file name, deleting the record of a run the gate had withheld.
+Dry runs and paired controls now have names that can never collide with a run.
+
+**The data package was never committed.** An unanchored `data/` line in
+`.gitignore`, meant for the datasets, also matched `src/qml_colon/data/`.
+Everything passed locally, because the files were on disk. A fresh clone could not
+import them, and GitHub's first CI run failed. Found by running the CI steps
+against a clean clone. `requires-python` also said 3.10 while the code needs 3.11
+(`tomllib`).
+
+**Placement looked like a mitigation failure.** Against its declared pair, the
+LC25000 mitigated run deviated more than 3× as much as the unmitigated one. The
+job's own ZNE records showed the loss came before extrapolation, and the two runs
+had landed on different physical qubits. Two controls, each declared before it
+ran, settled it: on one device on one day, chain 55–94 kept 0.859 of the signal
+and chain 0–23 0.435. On the same qubits, mitigation lowered the deviation by 7–11%.
+
+**Hardware "beat" the simulator.** On the poorer qubits, NCT-CRC hardware accuracy
+(0.89–0.91) exceeded the noise-free model's (0.79), and the declared secondary
+comparison read +0.11, p < 0.001. The cause was an output shift (+0.06) meeting a
+zero threshold the model is known to sit away from: all 12 flips went upward.
+At the validation-calibrated threshold the gain disappears.
+
+**An overclaim of ours.** After the first control we wrote that the choice of
+qubits halved the signal, but that control had changed the qubits and the day
+together. We declared the check that separates them, ran it, and only then was
+the sentence true.
+
+## 11.11 What this record is for
+
+Six of these defects would have silently corrupted a published result:
 
 - the ZZ encoding would have produced a chance-level model attributed to
   "quantum models are hard to train"
 - the `EstimatorQNN` precision default would have made the ideal baseline noisy
 - the float32 clip would have put rotation angles past the phase boundary
 - the cost model would have granted false confidence about budget
+- qubit placement would have been reported as error mitigation making things worse
+- an output shift would have been reported as mitigation improving accuracy
 
 None were found by inspection. Each was found by a test asserting a specific,
 checkable property — range containment, determinism, guard activation, or
-over-prediction.
+over-prediction — or by a control declared before it ran.
 
 That is the argument for the test suite's existence, and it is a more honest
 thing to present than a claim that the code was written correctly first time.

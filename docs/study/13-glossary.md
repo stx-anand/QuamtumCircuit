@@ -210,6 +210,24 @@ stochastic ones, which are easier to model and correct.
 **Resilience level.** Qiskit Runtime's mitigation setting. Level 0 = none;
 level 2 = ZNE plus twirling. Measured cost: **3.22×** the QPU time.
 
+**Physical qubits / layout / placement.** Which of the device's 156 qubits the
+circuit actually runs on. The transpiler chooses them from that day's calibration
+unless they are pinned (`--layout`). It mattered more than mitigation: the same
+circuit, on one device on one day, kept 0.859 of its signal on one chain and 0.435
+on another.
+
+**Signal retention ("signal kept").** How much of the ideal ⟨Z⟩ reaches the
+hardware readout: the least-squares scale of hardware values on ideal values, so
+1 keeps everything. Noise pulls values toward zero.
+
+**Paired control.** An unmitigated run on the *same* physical qubits, the same day,
+as a mitigated run. It is the only fair baseline for what mitigation does.
+
+**Output offset.** A shift of every hardware value up or down, beyond the
+shrinkage. With a threshold the model already sits away from, an offset can flip
+decisions in one direction only, and can make hardware look *better* than the
+simulator. Check accuracy at the calibrated threshold.
+
 ---
 
 ## Machine learning and statistics

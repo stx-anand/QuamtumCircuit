@@ -334,7 +334,8 @@ LC25000: test AUC 0.9873, matching round 1 (0.9875), as expected.
 3 of 14), expectation values deviated from ideal 2.3× as much on LC25000 and 2 of
 100 predictions disagreed (round 1: 0) — yet accuracy was unchanged (0.91 → 0.91
 LC25000, 0.79 → 0.78 NCT-CRC; both differences inconclusive). Different device
-and date from round 1, so not a controlled comparison.
+and date from round 1, so not a controlled comparison. Later controls showed the
+physical qubits alone can matter more than either: on one device on one day, the same circuit kept 0.859 of its signal on one chain of physical qubits and 0.435 on another (`07`).
 
 **Disclosures to be ready to state:** both test splits were read in round 1 and by
 a smoke test of the round-2 runner; selection used validation and circuit

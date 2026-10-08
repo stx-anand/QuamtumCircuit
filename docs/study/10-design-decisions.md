@@ -402,7 +402,9 @@ reaches every qubit within one entangling layer. Same circuit, same gate count,
 all 8 inputs visible.
 
 **Trade-off accepted.** Every gate becomes live, so more hardware noise reaches
-the answer. Measured: deviation from ideal 2.3× larger, accuracy unchanged.
+the answer. Measured: deviation from ideal 2.3× round 1's, accuracy unchanged. That
+comparison is also confounded by device, date and physical qubits; the qubits alone
+can matter more: on one device on one day, the same circuit kept 0.859 of its signal on one chain of physical qubits and 0.435 on another (`07`).
 
 **Selected with it, on validation only:** RealAmplitudes reps 3 (21 CX, 32
 weights), encoding reps 1, on both datasets independently.
