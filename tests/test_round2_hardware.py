@@ -56,6 +56,14 @@ class _NullManifest:
         pass
 
 
+def test_a_dry_run_cannot_touch_a_submitted_record():
+    """A dry run once deleted the record of a withheld submission (2026-10-08)."""
+    real = rc.campaign_name("lc", "mitigated", submit=True)
+    dry = rc.campaign_name("lc", "mitigated", submit=False)
+    assert real == ("campaign_lc_mitigated.json", "r2_lc_hardware_mitigated")
+    assert dry[0] != real[0] and dry[1] != real[1]
+
+
 def test_run_arm_takes_an_account_and_a_pinned_device():
     import inspect
 

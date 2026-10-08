@@ -165,6 +165,17 @@ def declare_plan(root: Path) -> AnalysisPlan:
     return AnalysisPlan.load(path)
 
 
+def campaign_name(tag: str, arm: str, submit: bool) -> tuple[str, str]:
+    """(file name, manifest entry) for an arm's record.
+
+    A dry run gets its own of both, so it can never delete or overwrite the record
+    of a real submission -- including one that was withheld by the budget gate.
+    """
+    if submit:
+        return f"campaign_{tag}_{arm}.json", f"r2_{tag}_hardware_{arm}"
+    return f"campaign_{tag}_{arm}.dryrun.json", f"r2_{tag}_hardware_{arm}_dryrun"
+
+
 def declare_mitigation_plan(root: Path) -> AnalysisPlan:
     """Written once, before the first round-2 mitigated job."""
     path = hardware_dir(root) / MITIGATION_PLAN
@@ -253,7 +264,8 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
         subset_hash=subset.content_hash(), weights_hash=hash_file(weights_path),
         arms=((arm, level),),
     )
-    campaign_path = save_campaign(result, out_dir / f"campaign_{tag}_{arm}.json")
+    file_name, entry_name = campaign_name(tag, arm, submit)
+    campaign_path = save_campaign(result, out_dir / file_name)
     payload = json.loads(campaign_path.read_text(encoding="utf-8"))
     payload["account_profile"] = account
     campaign_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -274,12 +286,12 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
         "jobs": [j.as_row() for j in result.jobs],
     }
     manifest = Manifest(default_manifest_path(root), root=root)
-    manifest.record_entry(f"r2_{tag}_hardware_{arm}", record)
+    manifest.record_entry(entry_name, record)
     if submit:
         upstream = ["r2_hardware_analysis_plan"]
         if mitigation_plan:
             upstream.append("r2_hardware_mitigation_plan")
-        manifest.record_artifact(f"r2_{tag}_hardware_{arm}", campaign_path, stage=STAGE,
+        manifest.record_artifact(entry_name, campaign_path, stage=STAGE,
                                  stage_version=STAGE_VERSION, upstream=upstream,
                                  extra={"account_profile": account})
         manifest.record_artifact(ledger_artifact(account), ledger_file, stage=STAGE,
