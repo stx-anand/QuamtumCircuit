@@ -844,6 +844,13 @@ Dependencies are pinned exactly and verified against the installed environment.
 | `figures/cost_audit.png` | estimated versus actual QPU cost, and budget consumed |
 | `figures/transfer_auc.png` | validation versus test ROC-AUC per arm on LC25000 and NCT-CRC, with 95% bootstrap intervals; round-1 and round-2 quantum arms side by side, the inverted arm marked |
 | `figures/coverage_dose_response.png` | round 2, stage A: validation ROC-AUC as the readout moves from qubit 0 (3 inputs in its light cone) to qubit 7 (all 8), both datasets, with each dataset's classical ceiling |
+| `figures/pipeline_overview.png` | the pipeline from tissue image to decision, with the split sizes of both datasets |
+| `figures/circuit_diagram.png` | the round-2 circuit gate by gate, read from the qiskit circuit: encoding, three trainable layers, readout on qubit 7 |
+| `figures/light_cone.png` | round 1 against round 2: the gates, inputs and weights inside the readout's light cone (from `quantum/coverage.py`), the rest greyed |
+| `figures/results_overview.png` | test ROC-AUC with 95% intervals: quantum round 1, quantum round 2 and logistic regression, on both datasets |
+| `figures/round2_training.png` | round-2 validation ROC-AUC and training loss per epoch, both datasets, the epoch kept marked |
+| `figures/hardware_qubits.png` | every round-2 hardware run in submission order: share of the ideal signal kept, by physical qubits, day and mitigation |
+| `figures/project_story.png` | the project in five steps, each with its headline number |
 
 Generated tables are in `tables.md`.
 

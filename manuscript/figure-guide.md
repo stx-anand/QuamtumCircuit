@@ -11,6 +11,11 @@ it on patients from a different hospital.*
 Figures 1–6 are the internal LC25000 study. **Figure 7 is the external
 validation**, and it is the one that changes what the project can claim.
 
+**Figures 9–15 are the overview set for slides**: the pipeline, the circuit, why
+round 1 failed, the results, training, hardware, and the whole project in five
+steps. Every one regenerates from recorded results, and the circuit pictures are
+read from the circuit itself, not drawn by hand.
+
 ---
 
 ## 1. `circuit_cost.png` — why the experiment was possible at all
@@ -283,6 +288,80 @@ selected.
 
 > This is the cause, measured: same circuit, readout moved one qubit at a time.
 > The external dataset needed the inputs the original readout could not see.
+
+## 9. `pipeline_overview.png` — from a tissue image to a prediction
+
+**What it shows.** Five boxes: images → ResNet18 → PCA and scaling → the 8-qubit
+circuit → the decision, with the split sizes (train / validation / test) of both
+datasets. Underneath: which part is classical, which quantum, and where training
+and testing happen.
+
+**What to say.**
+
+> A pretrained network turns each image into 512 numbers; we compress them to 8 and
+> load one into each qubit. The circuit is trained in simulation and tested both in
+> simulation and on IBM's hardware.
+
+## 10. `circuit_diagram.png` — the circuit, gate by gate
+
+**What it shows.** The round-2 circuit exactly as built.
+- **Orange boxes** `RY(x)` load the 8 features, one per qubit.
+- **Blue boxes** `RY(θ)` are the 32 angles training adjusts.
+- **Black ● ⊕** are the 21 CX gates that entangle neighbours, in three staircases.
+- **The violet meter** reads `⟨Z⟩` on qubit 7, a number between −1 and +1; above the
+  threshold means tumour.
+
+**What to say.**
+
+> Data goes in on the left, three trainable layers mix it, and we read one number
+> on the right. Training adjusts only the blue angles.
+
+**If asked why qubit 7:** see figure 11; it is the qubit every input can reach.
+
+## 11. `light_cone.png` — why round 1 failed, in one picture
+
+**What it shows.** The same drawing twice. Coloured gates can change the answer;
+grey ones cannot, whatever their values (computed by `quantum/coverage.py`).
+- **Round 1** (readout on qubit 0): only 3 of 8 inputs, 6 of 24 angles and 3 of 14
+  CX gates are coloured.
+- **Round 2** (readout on qubit 7): all 8 inputs and all 21 CX gates are coloured.
+  So are 25 of 32 angles; the 7 grey ones are final rotations after the last CX,
+  too late to reach qubit 7.
+
+**What to say.**
+
+> In round 1, five of the eight features never reached the answer. That was
+> enough on the first dataset and not on new patients. Moving the measurement to
+> the end of the staircase lets every input through.
+
+## 12. `results_overview.png` — the result in one chart
+
+**What it shows.** Test ROC-AUC with 95% intervals, both datasets: quantum round 1
+(violet), quantum round 2 (blue), logistic regression on the same features
+(green). The dashed line is chance.
+
+**Read it in one sentence.** On LC25000 all three are near 0.99. On new patients,
+round 1 sits on chance (0.5039), round 2 jumps to 0.9680, and classical is still
+ahead (0.9815).
+
+## 13. `round2_training.png` — how the final models trained
+
+**What it shows.** Validation AUC (left) and training loss (right) per epoch, epochs
+counted from 0 as in the logs. Rings mark the epoch kept: 9 for LC25000 (0.9949),
+16 for NCT-CRC (0.9654).
+
+**The honest detail.** NCT-CRC's curve swings between 0.899 and 0.965. The learning
+rate is high for this circuit. A lower rate was not tried, because it was not in
+the declared search; the epoch kept was chosen on validation data only.
+
+## 15. `project_story.png` — the whole project on one slide
+
+Five cards, each with its headline number: works internally (0.9875) → fails on
+new patients (0.5039) → cause found (3 of 8 inputs) → fixed under rules set first
+(0.9680) → real hardware (signal kept on two qubit chains). The numbers are read
+from the results, not typed in.
+
+---
 
 ## If you only have three minutes
 

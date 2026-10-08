@@ -651,6 +651,12 @@ def run(output_dir: Path | None = None, manifest_path: Path | None = None) -> di
             screenings, ceiling, output_dir / "coverage_dose_response.png"
         )
 
+    # Overview and round-2 figures: the circuit, its light cone, the pipeline,
+    # results, training, hardware placement, and the project in five steps.
+    from qml_colon.analysis.figures_round2 import produce
+
+    produced.update(produce(root, output_dir))
+
     tables_path = root / "manuscript" / "tables.md"
     tables_path.write_text(
         "# Generated tables\n\n"

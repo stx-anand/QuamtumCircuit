@@ -214,6 +214,23 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
             ),
         }
 
+    diagnostics = []
+    for path in sorted(hardware_dir(root).glob(f"diagnostic_{tag}_*.json")):
+        if path.name.endswith(".dryrun.json"):
+            continue
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        values = payload.get("expectations", {}).get("unmitigated")
+        if not values:
+            continue
+        values = np.asarray(values, dtype=float)
+        diagnostics.append({
+            "record": path.stem, "exploratory": True, "question": payload.get("question"),
+            "layout": payload.get("layout"), "verdict": payload.get("verdict"),
+            "provenance": arm_provenance(payload, "unmitigated"),
+            "deviation": deviation_summary(ideal, values, threshold),
+            "accuracy": float(((values > threshold) == (labels == 1)).mean()),
+        })
+
     return {
         "dataset": name,
         "model_config": provenance.describe()["model_config"],
@@ -226,6 +243,7 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
         "comparisons": comparisons,
         "mitigation": mitigation,
         "same_qubit_control": control_block,
+        "diagnostics": diagnostics,
         "arm_provenance": {arm: arm_provenance(payload, arm)
                            for arm, (payload, _) in campaigns.items()},
     }
