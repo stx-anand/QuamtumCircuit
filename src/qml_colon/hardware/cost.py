@@ -19,7 +19,7 @@ from pathlib import Path
 from qml_colon.manifest.store import utc_now
 
 STAGE = "hardware.cost"
-STAGE_VERSION = "1"
+STAGE_VERSION = "2"
 
 # Open Plan, confirmed for this account (design A1).
 DEFAULT_CEILING_SECONDS = 600.0
@@ -35,7 +35,16 @@ DEFAULT_CEILING_SECONDS = 600.0
 #   mitigated    357s -> 357 / 111          = 3.22x resilience-2 multiplier
 #
 # A 1.3x safety factor is applied on top, because a cost gate that
-# underestimates is worse than useless -- it grants false confidence.
+# underestimates is worse than useless -- it grants false confidence. It is
+# applied ONCE, to the seconds per shot, so every estimate is 1.3x its measured
+# cost.
+#
+# Stage version 2 (2026-10-08): version 1 also applied it to the resilience-2
+# multiplier, compounding to 1.69x for a mitigated arm: 606s estimated for an
+# arm measured at 357s. With a 600s allowance less the round-2 margin, that arm
+# could never be submitted -- round 1's own mitigated arm would have been
+# refused. Round 2's unmitigated arms measured 110s against round 1's 111s, so
+# the per-shot calibration still holds.
 MEASURED_SECONDS_PER_SHOT = 2.71e-4
 SAFETY_FACTOR = 1.3
 SECONDS_PER_SHOT = MEASURED_SECONDS_PER_SHOT * SAFETY_FACTOR
@@ -43,7 +52,7 @@ PER_PUB_OVERHEAD_SECONDS = 2.0
 
 # Measured at 3.22x rather than the 6.0x implied by counting ZNE noise factors
 # times twirling variants: the provider evidently shares work across variants.
-# Kept above the measurement for the same safety reason.
+# Used as measured: the safety factor is already in SECONDS_PER_SHOT.
 ZNE_NOISE_FACTORS = 3
 TWIRLING_VARIANTS = 2
 MEASURED_RESILIENCE_2_MULTIPLIER = 3.22
@@ -51,7 +60,7 @@ MEASURED_RESILIENCE_2_MULTIPLIER = 3.22
 RESILIENCE_MULTIPLIER = {
     0: 1.0,
     1: 1.0,
-    2: MEASURED_RESILIENCE_2_MULTIPLIER * SAFETY_FACTOR,
+    2: MEASURED_RESILIENCE_2_MULTIPLIER,
 }
 
 

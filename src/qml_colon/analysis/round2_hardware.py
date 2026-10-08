@@ -12,6 +12,11 @@ Measures match round 1's analysis: per-arm metrics with group-level intervals
 and a paired group bootstrap of accuracy. The pre-declared round-2 plan must
 predate the earliest job completion.
 
+Mitigated arms (amended R11) are compared with their unmitigated pair on the same
+subset under the mitigation addendum, which must predate the earliest mitigated
+completion. Each arm records its device, account and dates, since the pairs ran
+on different days.
+
     python -m qml_colon.analysis.round2_hardware
 """
 
@@ -27,7 +32,7 @@ import numpy as np
 from qml_colon.analysis.hardware_analysis import paired_group_test
 from qml_colon.analysis.metrics import evaluate, results_table, to_rows
 from qml_colon.hardware.plan import AnalysisPlan, PlanError, require_predates
-from qml_colon.hardware.round2_campaign import DATASETS, hardware_dir
+from qml_colon.hardware.round2_campaign import DATASETS, MITIGATION_PLAN, hardware_dir
 from qml_colon.hardware.subset import EvaluationSubset
 from qml_colon.manifest.store import Manifest, default_manifest_path, repo_root
 from qml_colon.quantum import coverage as coverage_module
@@ -55,7 +60,39 @@ def deviation_summary(ideal: np.ndarray, hardware: np.ndarray, threshold: float)
     }
 
 
-def analyse_dataset(name: str, root: Path, plan: AnalysisPlan) -> dict | None:
+def mitigation_summary(ideal: np.ndarray, unmitigated: np.ndarray, mitigated: np.ndarray,
+                       labels: np.ndarray, groups: np.ndarray, threshold: float,
+                       significance: float = 0.05) -> dict:
+    """Resilience 2 against resilience 0 on the same samples (the addendum's comparison)."""
+    before = float(np.abs(unmitigated - ideal).mean())
+    after = float(np.abs(mitigated - ideal).mean())
+    diff, low, high, p, n_groups = paired_group_test(
+        labels, unmitigated, mitigated, groups, threshold, n_boot=N_BOOT, seed=SEED
+    )
+    return {
+        "mean_abs_deviation_unmitigated": before,
+        "mean_abs_deviation_mitigated": after,
+        "absolute_reduction": before - after,
+        "relative_reduction": (before - after) / before if before else None,
+        "accuracy_difference": diff, "ci": [low, high], "p_value": p, "n_groups": n_groups,
+        "conclusive": bool(p < significance and not (low <= 0.0 <= high)),
+    }
+
+
+def arm_provenance(payload: dict, arm: str) -> dict:
+    job = next((j for j in payload.get("jobs", []) if j.get("arm") == arm), {})
+    return {
+        "backend": job.get("backend") or payload.get("backend"),
+        "account_profile": payload.get("account_profile", "default"),
+        "job_id": job.get("job_id"),
+        "submitted_at": job.get("submitted_at"),
+        "completed_at": job.get("completed_at"),
+        "qpu_seconds": job.get("qpu_seconds"),
+    }
+
+
+def analyse_dataset(name: str, root: Path, plan: AnalysisPlan,
+                    mitigation_plan: AnalysisPlan | None = None) -> dict | None:
     spec = DATASETS[name]
     tag = spec["tag"]
     campaigns = {}
@@ -117,6 +154,20 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan) -> dict | None:
             "conclusive": bool(p < plan.significance_threshold and not (low <= 0.0 <= high)),
         }
 
+    mitigation = None
+    if "mitigated" in campaigns and "unmitigated" in campaigns:
+        if mitigation_plan is None:
+            raise Round2AnalysisError(
+                f"{name}: mitigated results exist but no mitigation addendum was declared"
+            )
+        mitigated_done = [j["completed_at"] for j in campaigns["mitigated"][0]["jobs"]
+                          if j.get("arm") == "mitigated" and j.get("completed_at")]
+        require_predates(mitigation_plan, min(mitigated_done) if mitigated_done else None)
+        mitigation = mitigation_summary(
+            ideal, campaigns["unmitigated"][1], campaigns["mitigated"][1], labels, groups,
+            threshold, significance=mitigation_plan.significance_threshold,
+        )
+
     return {
         "dataset": name,
         "model_config": provenance.describe()["model_config"],
@@ -127,6 +178,9 @@ def analyse_dataset(name: str, root: Path, plan: AnalysisPlan) -> dict | None:
         "arms": to_rows(metric_sets),
         "deviations": deviations,
         "comparisons": comparisons,
+        "mitigation": mitigation,
+        "arm_provenance": {arm: arm_provenance(payload, arm)
+                           for arm, (payload, _) in campaigns.items()},
     }
 
 
@@ -151,12 +205,17 @@ def run(output_path: Path | None = None) -> dict:
     if not plan_path.is_file():
         raise Round2AnalysisError("no round-2 hardware analysis plan; nothing was submitted")
     plan = AnalysisPlan.load(plan_path)
+    mitigation_path = hardware_dir(root) / MITIGATION_PLAN
+    mitigation_plan = AnalysisPlan.load(mitigation_path) if mitigation_path.is_file() else None
 
-    datasets = [r for r in (analyse_dataset(n, root, plan) for n in DATASETS) if r]
+    datasets = [r for r in (analyse_dataset(n, root, plan, mitigation_plan) for n in DATASETS)
+                if r]
     if not datasets:
         raise Round2AnalysisError("no round-2 hardware results recorded yet")
-    summary = {"plan_declared_at": plan.declared_at, "round2": datasets,
-               "round1_reference": round1_reference(root)}
+    summary = {"plan_declared_at": plan.declared_at,
+               "mitigation_plan_declared_at": (mitigation_plan.declared_at
+                                               if mitigation_plan else None),
+               "round2": datasets, "round1_reference": round1_reference(root)}
 
     output_path = Path(output_path or hardware_dir(root) / "hardware_analysis.json")
     output_path.write_text(json.dumps(summary, indent=2, default=float), encoding="utf-8")

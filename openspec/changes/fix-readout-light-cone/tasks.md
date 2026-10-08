@@ -49,3 +49,12 @@
 - [x] 8.2 Correct the manuscript: light cone, information-matched controls, the −0.53 SD shift on the features the round-1 circuit could see, round-2 results, the disclosure of R6, and the hardware trade-off; verify the claim-traceability check passes
 - [x] 8.3 Update the study material (circuit, results, design decisions, findings, viva questions, glossary, code map) and the session log; verify every count quoted against the files
 - [x] 8.4 Full verification: test suite, lint, secret scan, version check, and reproducibility validation all pass
+
+## 9. Mitigated hardware arms (R11 amendment, 2026-10-08)
+
+- [x] 9.1 Apply the cost model's safety factor once, not twice; verify each measured round-1 arm is over-estimated by the factor and a mitigated arm fits a full 600 s allowance
+- [x] 9.2 Support a team member's own account as a named credentials profile, with one cost ledger per account and the account recorded on every arm; verify an unknown profile fails rather than falling back
+- [x] 9.3 Declare the mitigation addendum before the first mitigated job; verify the analysis refuses mitigated results that it does not predate
+- [ ] 9.4 Run arm 3 (LC25000, resilience 2) on `ibm_kingston` within the gate; verify job ID, QPU seconds, and account are recorded
+- [ ] 9.5 Run arm 4 (NCT-CRC, resilience 2) when an account has room under the gate (primary account: after 2026-11-04 21:37 UTC)
+- [ ] 9.6 Analyse resilience 2 against resilience 0 per dataset under the addendum, and record the results in the manuscript, study material, and log

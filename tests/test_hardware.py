@@ -144,10 +144,30 @@ def test_mitigated_arm_costs_more_than_unmitigated():
     # counting ZNE noise factors times twirling variants -- the provider shares
     # work across variants, so the naive 6.0x was wrong in the safe direction
     # but for the wrong reason.
-    assert mitigated.multiplier == pytest.approx(
-        cm.MEASURED_RESILIENCE_2_MULTIPLIER * cm.SAFETY_FACTOR
-    )
+    assert mitigated.multiplier == pytest.approx(cm.MEASURED_RESILIENCE_2_MULTIPLIER)
     assert mitigated.multiplier > 1.0
+
+
+@pytest.mark.parametrize(
+    ("arm", "level", "measured"),
+    [("unmitigated", 0, 111.0), ("mitigated", 2, 357.0)],
+)
+def test_safety_factor_is_applied_once(arm, level, measured):
+    """Each arm of the 2026-08-17 campaign is over-estimated by the factor, once.
+
+    Version 1 compounded it for resilience 2 (1.69x): 606s for a 357s arm.
+    """
+    estimated = estimate(arm, 100, 4096, level).estimated_seconds
+    assert estimated > measured
+    assert estimated / measured == pytest.approx(cm.SAFETY_FACTOR, abs=0.03)
+
+
+def test_a_mitigated_arm_fits_a_full_open_plan_allowance():
+    """Under version 1 it could not: 606s against a 585s spendable ceiling."""
+    from qml_colon.hardware.round2_campaign import SAFETY_SECONDS
+
+    mitigated = estimate("mitigated", 100, 4096, 2).estimated_seconds
+    assert mitigated <= cm.DEFAULT_CEILING_SECONDS - SAFETY_SECONDS
 
 
 def test_cost_scales_with_shots_and_samples():

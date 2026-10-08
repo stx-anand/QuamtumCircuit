@@ -1,11 +1,19 @@
 """Round-2 hardware campaign: the full-coverage readout on real hardware.
 
-Design R11 (openspec/changes/fix-readout-light-cone). Priority under one
-account's monthly allowance:
+Design R11 (openspec/changes/fix-readout-light-cone), amended 2026-10-08.
+Priority:
 
   1. LC25000 round-2 model, resilience 0, the frozen round-1 subset
   2. NCT-CRC round-2 model, resilience 0, a new frozen class-balanced subset
   3. LC25000 round-2 model, resilience 2
+  4. NCT-CRC round-2 model, resilience 2 (added by the amendment)
+
+Arms 3 and 4 are governed by a mitigation addendum to the analysis plan,
+written once before the first mitigated job.
+
+Each IBM account has its own allowance and its own cost ledger. ``--account``
+names the credentials profile (a team member's own account); the ledger, the
+campaign record and the manifest all record which account ran each arm.
 
 Two differences from the round-1 campaign, both deliberate:
 
@@ -21,6 +29,8 @@ Dry run by default. ``--submit`` spends metered QPU time.
 
     python -m qml_colon.hardware.round2_campaign --priority            # dry run
     python -m qml_colon.hardware.round2_campaign --priority --submit   # spends QPU
+    python -m qml_colon.hardware.round2_campaign --dataset lc25000 --arm mitigated \
+        --account teammate --backend ibm_kingston --submit
 """
 
 from __future__ import annotations
@@ -32,6 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
+from qml_colon.credentials import DEFAULT_PROFILE, CredentialsError, load_credentials
 from qml_colon.hardware import cost as cost_module
 from qml_colon.hardware.backends import BackendError, _service, resolve_backend
 from qml_colon.hardware.execution import ARMS, run_campaign, save_campaign
@@ -44,7 +55,7 @@ from qml_colon.quantum.transpile import transpile_both
 from qml_colon.training.data import TrainingData
 
 STAGE = "hardware.round2_campaign"
-STAGE_VERSION = "1"
+STAGE_VERSION = "2"
 
 SHOTS = 4096
 SUBSET_SIZE = 100
@@ -60,7 +71,13 @@ DATASETS = {
                 "split_path": "artifacts/nct/split.json",
                 "subset": "artifacts/round2/nct/hardware/evaluation_subset.json"},
 }
-PRIORITY = (("lc25000", "unmitigated"), ("nct-crc", "unmitigated"), ("lc25000", "mitigated"))
+PRIORITY = (
+    ("lc25000", "unmitigated"),
+    ("nct-crc", "unmitigated"),
+    ("lc25000", "mitigated"),
+    ("nct-crc", "mitigated"),
+)
+MITIGATION_PLAN = "analysis_plan_mitigation.json"
 
 def make_plan() -> AnalysisPlan:
     """Built when written, so its declared_at is the writing time."""
@@ -78,13 +95,56 @@ def make_plan() -> AnalysisPlan:
 )
 
 
+def make_mitigation_plan() -> AnalysisPlan:
+    """The addendum governing arms 3 and 4, built when written."""
+    return AnalysisPlan(
+        arms=["unmitigated", "mitigated"],
+        primary_comparison=(
+            "round-2 resilience 2 versus resilience 0 on the same frozen subset: mean "
+            "|hardware - ideal| and paired accuracy"
+        ),
+        hypotheses=[
+            "Resilience 2 reduces mean |hardware - ideal| relative to resilience 0 "
+            "(round 1: 0.0282 -> 0.0182, a 35% reduction).",
+            "Because all of round 2's gates are in the readout's light cone, the absolute "
+            "reduction is larger than round 1's 0.0100.",
+            "Resilience 2 does not change accuracy detectably relative to resilience 0 "
+            "(round 1: inconclusive).",
+        ],
+        notes=[
+            "Intervals resample prototype groups (LC25000) or images (NCT-CRC), as for "
+            "the unmitigated arms.",
+            "The mitigated arms run on later dates than their unmitigated pairs "
+            "(2026-10-07) and may run on a different account; the device is pinned to "
+            "the one the unmitigated arms used. Calibration drift between dates is a "
+            "confound and is reported, not corrected.",
+            "A difference indistinguishable from zero is reported as inconclusive.",
+            "NCT-CRC resilience 2 was added on 2026-10-08, before any round-2 "
+            "mitigated job ran.",
+        ],
+    )
+
+
 class Round2HardwareError(RuntimeError):
     """Raised when the round-2 campaign cannot be set up."""
 
 
-def live_remaining_seconds() -> float:
-    usage = _service().usage()
+def live_remaining_seconds(service=None) -> float:
+    usage = (service or _service()).usage()
     return float(usage["usage_remaining_seconds"])
+
+
+def ledger_path(root: Path, account: str | None) -> Path:
+    """One ledger per account: allowances are per account and never pooled."""
+    if account in (None, DEFAULT_PROFILE):
+        return hardware_dir(root) / "cost_ledger.json"
+    return hardware_dir(root) / f"cost_ledger_{account}.json"
+
+
+def ledger_artifact(account: str | None) -> str:
+    if account in (None, DEFAULT_PROFILE):
+        return "r2_hardware_cost_ledger"
+    return f"r2_hardware_cost_ledger_{account}"
 
 
 def hardware_dir(root: Path) -> Path:
@@ -101,6 +161,21 @@ def declare_plan(root: Path) -> AnalysisPlan:
     manifest = Manifest(default_manifest_path(root), root=root)
     manifest.record_artifact("r2_hardware_analysis_plan", path, stage=STAGE,
                              stage_version=STAGE_VERSION)
+    manifest.save()
+    return AnalysisPlan.load(path)
+
+
+def declare_mitigation_plan(root: Path) -> AnalysisPlan:
+    """Written once, before the first round-2 mitigated job."""
+    path = hardware_dir(root) / MITIGATION_PLAN
+    if path.is_file():
+        return AnalysisPlan.load(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    make_mitigation_plan().save(path)
+    manifest = Manifest(default_manifest_path(root), root=root)
+    manifest.record_artifact("r2_hardware_mitigation_plan", path, stage=STAGE,
+                             stage_version=STAGE_VERSION,
+                             upstream=["r2_hardware_analysis_plan"])
     manifest.save()
     return AnalysisPlan.load(path)
 
@@ -129,8 +204,10 @@ def _subset(dataset: str, data: TrainingData, root: Path) -> tuple[EvaluationSub
     return subset, path
 
 
-def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None) -> dict:
+def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None,
+            account: str | None = None, backend_name: str | None = None) -> dict:
     root = root or repo_root()
+    account = account or DEFAULT_PROFILE
     spec = DATASETS[dataset]
     tag = spec["tag"]
     weights_path = root / "artifacts" / "round2" / tag / "final" / "quantum_weights.npy"
@@ -148,16 +225,21 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None) -> d
     )
     subset, subset_path = _subset(dataset, data, root)
     plan = declare_plan(root)
+    mitigation_plan = declare_mitigation_plan(root) if arm == "mitigated" else None
 
-    info = resolve_backend()
-    backend = _service().backend(info.name)
+    try:
+        service = _service(load_credentials(profile=account))
+    except CredentialsError as error:
+        raise Round2HardwareError(str(error)) from error
+    info = resolve_backend(service=service, pinned_name=backend_name)
+    backend = service.backend(info.name)
     circuits, transpile_metrics = transpile_both(model.circuit, backend)
 
     out_dir = hardware_dir(root)
     out_dir.mkdir(parents=True, exist_ok=True)
-    ledger_path = out_dir / "cost_ledger.json"
-    ledger = cost_module.CostLedger.load(ledger_path)
-    remaining = live_remaining_seconds()
+    ledger_file = ledger_path(root, account)
+    ledger = cost_module.CostLedger.load(ledger_file)
+    remaining = live_remaining_seconds(service)
     # Spendable now = the live allowance, less a margin; the ledger's own
     # consumption is added back so check() compares the estimate with it.
     ledger.ceiling_seconds = ledger.consumed_seconds + max(0.0, remaining - SAFETY_SECONDS)
@@ -172,27 +254,37 @@ def run_arm(dataset: str, arm: str, submit: bool, root: Path | None = None) -> d
         arms=((arm, level),),
     )
     campaign_path = save_campaign(result, out_dir / f"campaign_{tag}_{arm}.json")
+    payload = json.loads(campaign_path.read_text(encoding="utf-8"))
+    payload["account_profile"] = account
+    campaign_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     if submit:
-        ledger.save(ledger_path)
+        ledger.save(ledger_file)
 
     record = {
         "dataset": dataset, "arm": arm, "mode": "SUBMIT" if submit else "DRY RUN",
-        "backend": info.name, "live_remaining_before_seconds": remaining,
+        "account_profile": account, "backend": info.name,
+        "backend_pinned": backend_name is not None,
+        "live_remaining_before_seconds": remaining,
         "model_config": provenance.describe()["model_config"],
         "live_two_qubit_gates": len(coverage.live_two_qubit),
         "total_two_qubit_gates": coverage.n_two_qubit,
         "transpilation": transpile_metrics, "subset_hash": subset.content_hash(),
         "plan_declared_at": plan.declared_at,
+        "mitigation_plan_declared_at": mitigation_plan.declared_at if mitigation_plan else None,
         "jobs": [j.as_row() for j in result.jobs],
     }
     manifest = Manifest(default_manifest_path(root), root=root)
     manifest.record_entry(f"r2_{tag}_hardware_{arm}", record)
     if submit:
+        upstream = ["r2_hardware_analysis_plan"]
+        if mitigation_plan:
+            upstream.append("r2_hardware_mitigation_plan")
         manifest.record_artifact(f"r2_{tag}_hardware_{arm}", campaign_path, stage=STAGE,
+                                 stage_version=STAGE_VERSION, upstream=upstream,
+                                 extra={"account_profile": account})
+        manifest.record_artifact(ledger_artifact(account), ledger_file, stage=STAGE,
                                  stage_version=STAGE_VERSION,
-                                 upstream=["r2_hardware_analysis_plan"])
-        manifest.record_artifact("r2_hardware_cost_ledger", ledger_path, stage=STAGE,
-                                 stage_version=STAGE_VERSION)
+                                 extra={"account_profile": account})
     manifest.save()
     if not submit:
         # A dry run must leave nothing that looks like a result.
@@ -206,16 +298,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--priority", action="store_true", help="run R11's order")
     parser.add_argument("--dataset", choices=sorted(DATASETS))
     parser.add_argument("--arm", choices=[a for a, _ in ARMS])
+    parser.add_argument("--account", default=None,
+                        help="credentials profile: whose account (and allowance) runs this")
+    parser.add_argument("--backend", default=None, help="pin a device instead of least busy")
+    parser.add_argument("--declare-mitigation-plan", action="store_true",
+                        help="write the mitigation addendum now, and do nothing else")
     parser.add_argument("--submit", action="store_true", help="spends metered QPU time")
     args = parser.parse_args(argv)
+    if args.declare_mitigation_plan:
+        plan = declare_mitigation_plan(repo_root())
+        print(f"mitigation addendum declared at {plan.declared_at}")
+        return 0
     order = PRIORITY if args.priority else ((args.dataset, args.arm),)
     if not args.priority and not (args.dataset and args.arm):
         parser.error("give --priority, or both --dataset and --arm")
     try:
         for dataset, arm in order:
-            row = run_arm(dataset, arm, args.submit)
+            row = run_arm(dataset, arm, args.submit, account=args.account,
+                          backend_name=args.backend)
             jobs = ", ".join(f"{j['arm']}={j['status']}" for j in row["jobs"])
-            print(f"{dataset:<8} {arm:<12} [{row['mode']}] {row['backend']}  "
+            print(f"{dataset:<8} {arm:<12} [{row['mode']}] {row['account_profile']} "
+                  f"{row['backend']}  "
                   f"live 2q {row['live_two_qubit_gates']}/{row['total_two_qubit_gates']}  "
                   f"remaining {row['live_remaining_before_seconds']:.0f}s  {jobs}")
             print(json.dumps(row["jobs"], indent=1)[:600])

@@ -95,6 +95,64 @@ def test_load_from_local_file(monkeypatch, no_ambient_credentials, tmp_path):
     assert loaded.source.startswith("file:")
 
 
+OTHER = "Zq8Xw2Lk5Mn9Pb3Rv7Tc1Yd6Hf0Gj4Sa8Ue2Io5KpQwErTy"  # pragma: allowlist secret
+
+
+def _two_account_file(tmp_path, monkeypatch):
+    (tmp_path / creds.LOCAL_FILE).write_text(
+        textwrap.dedent(
+            f"""
+            [ibm_quantum]
+            token = "{TOKEN}"
+            instance = "{CRN}"
+            channel = "ibm_quantum_platform"
+
+            [ibm_quantum.profiles.teammate]
+            token = "{OTHER}"
+            """
+        ).strip(),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(creds, "_repo_root", lambda: tmp_path)
+    monkeypatch.delenv(creds.PROFILE_ENV, raising=False)
+
+
+def test_named_profile_loads_its_own_token(monkeypatch, no_ambient_credentials, tmp_path):
+    _two_account_file(tmp_path, monkeypatch)
+    loaded = creds.load_credentials(profile="teammate")
+    assert loaded.token == OTHER
+    assert loaded.profile == "teammate"
+    assert loaded.channel == "ibm_quantum_platform"  # inherited
+    assert loaded.instance is None  # never the default account's instance
+    assert creds.load_credentials().token == TOKEN
+
+
+def test_profile_from_environment(monkeypatch, no_ambient_credentials, tmp_path):
+    _two_account_file(tmp_path, monkeypatch)
+    monkeypatch.setenv(creds.PROFILE_ENV, "teammate")
+    assert creds.load_credentials().token == OTHER
+
+
+def test_unknown_profile_is_an_error_even_when_optional(
+    monkeypatch, no_ambient_credentials, tmp_path
+):
+    """Silently falling back would charge the wrong account's allowance."""
+    _two_account_file(tmp_path, monkeypatch)
+    with pytest.raises(creds.CredentialsError, match="teammate"):
+        creds.load_credentials(required=False, profile="nobody")
+
+
+def test_loading_one_profile_registers_every_token(monkeypatch, no_ambient_credentials, tmp_path):
+    _two_account_file(tmp_path, monkeypatch)
+    creds.load_credentials()
+    assert creds.redact(f"a {OTHER} b {TOKEN}") == f"a {creds.REDACTED} b {creds.REDACTED}"
+
+
+def test_profile_listing_has_names_only(monkeypatch, no_ambient_credentials, tmp_path):
+    _two_account_file(tmp_path, monkeypatch)
+    assert creds.available_profiles() == ["default", "teammate"]
+
+
 def test_environment_wins_over_file(monkeypatch, tmp_path):
     (tmp_path / creds.LOCAL_FILE).write_text(
         f'[ibm_quantum]\ntoken = "{"f" * 44}"\n', encoding="utf-8"

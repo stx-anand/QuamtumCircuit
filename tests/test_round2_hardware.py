@@ -14,12 +14,54 @@ from qml_colon.hardware import round2_campaign as rc
 from qml_colon.hardware.execution import ARMS
 
 
-def test_priority_is_design_r11():
+def test_priority_is_design_r11_as_amended():
     assert rc.PRIORITY == (
         ("lc25000", "unmitigated"),
         ("nct-crc", "unmitigated"),
         ("lc25000", "mitigated"),
+        ("nct-crc", "mitigated"),
     )
+
+
+def test_each_account_has_its_own_ledger(tmp_path):
+    """Allowances are per account; one ledger per account keeps them unpooled."""
+    assert rc.ledger_path(tmp_path, None).name == "cost_ledger.json"
+    assert rc.ledger_path(tmp_path, "default").name == "cost_ledger.json"
+    assert rc.ledger_path(tmp_path, "teammate").name == "cost_ledger_teammate.json"
+    assert rc.ledger_artifact("teammate") != rc.ledger_artifact(None)
+
+
+def test_mitigation_plan_states_its_hypotheses_before_results():
+    plan = rc.make_mitigation_plan()
+    assert plan.arms == ["unmitigated", "mitigated"]
+    assert any("0.0282 -> 0.0182" in h for h in plan.hypotheses)
+    assert any("confound" in n for n in plan.notes)
+
+
+def test_mitigation_plan_is_declared_once(tmp_path, monkeypatch):
+    from qml_colon.hardware.plan import PlanError
+
+    monkeypatch.setattr(rc, "Manifest", lambda *a, **k: _NullManifest())
+    first = rc.declare_mitigation_plan(tmp_path)
+    assert rc.declare_mitigation_plan(tmp_path).declared_at == first.declared_at
+    with pytest.raises(PlanError):
+        rc.make_mitigation_plan().save(rc.hardware_dir(tmp_path) / rc.MITIGATION_PLAN)
+
+
+class _NullManifest:
+    def record_artifact(self, *a, **k):
+        pass
+
+    def save(self):
+        pass
+
+
+def test_run_arm_takes_an_account_and_a_pinned_device():
+    import inspect
+
+    params = inspect.signature(rc.run_arm).parameters
+    assert params["account"].default is None
+    assert params["backend_name"].default is None
 
 
 def test_lc25000_reuses_round_1_frozen_subset():
@@ -95,6 +137,33 @@ def test_shrinkage_without_crossing_is_not_a_disagreement():
     d = deviation_summary(ideal, ideal * 0.5, 0.0)
     assert d["disagreements"] == 0
     assert d["mean_abs_deviation"] > 0
+
+
+def test_mitigation_summary_reports_the_reduction():
+    from qml_colon.analysis.round2_hardware import mitigation_summary
+
+    ideal = np.array([0.6, -0.6, 0.5, -0.5, 0.4, -0.4])
+    labels = np.array([1, 0, 1, 0, 1, 0])
+    groups = np.array(["a", "b", "c", "d", "e", "f"], dtype=object)
+    unmitigated = ideal * 0.8  # shrunk toward zero by noise
+    mitigated = ideal * 0.95
+    m = mitigation_summary(ideal, unmitigated, mitigated, labels, groups, 0.0)
+    assert m["mean_abs_deviation_unmitigated"] == pytest.approx(0.1)
+    assert m["mean_abs_deviation_mitigated"] == pytest.approx(0.025)
+    assert m["relative_reduction"] == pytest.approx(0.75)
+    assert m["accuracy_difference"] == 0.0
+    assert m["conclusive"] is False
+
+
+def test_arm_provenance_defaults_to_the_primary_account():
+    from qml_colon.analysis.round2_hardware import arm_provenance
+
+    payload = {"backend": "ibm_kingston",
+               "jobs": [{"arm": "unmitigated", "job_id": "j1", "submitted_at": "t0",
+                         "completed_at": "t1", "qpu_seconds": 110.0}]}
+    row = arm_provenance(payload, "unmitigated")
+    assert row["account_profile"] == "default"
+    assert row["job_id"] == "j1" and row["qpu_seconds"] == 110.0
 
 
 # --- QPU usage accounting -------------------------------------------------------------

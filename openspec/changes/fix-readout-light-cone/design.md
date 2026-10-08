@@ -191,6 +191,35 @@ nothing else waits for them. Priority under the existing cost gate, against a
 Dry run first. A hardware analysis plan is written before the first job, as the
 round-1 campaign required.
 
+**Outcome (2026-10-07).** Arms 1 and 2 ran on `ibm_kingston` (110 s each). Arm 3
+was withheld: estimate 606 s against a 365 s ceiling.
+
+**Amendment, 2026-10-08 12:30 UTC — declared before any round-2 mitigated job.**
+
+1. *Cost gate.* The estimate applied the 1.3 safety factor twice for resilience
+   2 (to the seconds per shot and to the multiplier), so it read 606 s for an arm
+   measured at 357 s. Arm 3 could never pass on a 600 s allowance. Now applied
+   once: 467 s (cost stage version 2).
+2. *Arm 4 added:* NCT-CRC round-2 model, resilience 2, on its frozen subset.
+3. *Accounts.* A team member's own IBM account (profile `teammate`) may run arms
+   for this project. Allowances are never pooled: each account has its own
+   ledger and a ceiling from its own live remaining allowance, and every arm
+   records the account that ran it.
+4. *Device.* Mitigated arms are pinned to `ibm_kingston`, where their
+   unmitigated pairs ran. They run on later dates than those pairs; calibration
+   drift is a confound, reported and not corrected.
+5. *Mitigation addendum* to the analysis plan, written once before the first
+   mitigated job. Its hypotheses are:
+   - resilience 2 reduces mean |hardware − ideal| (round 1: 0.0282 → 0.0182);
+   - the absolute reduction is larger than round 1's 0.0100, because every gate
+     is in the light cone;
+   - accuracy does not change detectably (round 1: inconclusive).
+
+Schedule: arm 3 on the teammate account (600 s available) on 2026-10-08. Arm 4
+on the primary account once the 2026-10-07 usage leaves its rolling 28-day
+window (after 2026-11-04 21:37 UTC), or on whichever account first has room
+under the gate.
+
 ### R12: Orchestration
 
 One resumable runner: each unit of work (a screening run, a selection, a final
