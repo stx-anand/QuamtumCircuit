@@ -3,7 +3,7 @@
 artifacts/
 
 # Raw dataset — large, redistributable only under its own license.
-data/raw/
+/data/raw/
 *.jpeg
 *.jpg
 *.png
@@ -39,7 +39,7 @@ Thumbs.db
 
 # All datasets, including the 12.5 GB NCT-CRC archives and their extracted
 # tiles under data/external/. Re-downloadable; never versioned.
-data/
+/data/
 *.tif
 *.tiff
 *.zip
@@ -57,4 +57,4 @@ apikey.json
 .claude/settings.local.json
 
 # Run logs (round-2 progress); regenerable, not versioned.
-logs/
+/logs/
