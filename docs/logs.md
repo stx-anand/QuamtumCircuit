@@ -2450,3 +2450,60 @@ Round 2 is complete and recorded. Hardware allowance this month: 380 s remaining
 the round-2 mitigated LC25000 arm (estimate 606 s) does not fit and was not run.
 Nothing is pending that needs QPU time or the user's presence, except pushing to a
 remote, which needs a private repository URL.
+
+## 26. Version control: GitHub (2026-10-08)
+
+Remote: `https://github.com/stx-anand/QuamtumCircuit` (private: the public API
+returns 404 for it). GitHub had created a one-line placeholder `README.md`; it
+was merged in, not overwritten.
+
+### 26.1 Checked before the first push
+
+- No credential file (`APIs/`, `credentials.local.toml`, `.env`) in any commit.
+- No API key value, old or current, in any of the 196 objects in the history or
+  in any commit message (searched by value, counts only printed).
+- Account CRN pattern: found only in the scanner's own regex and a synthetic
+  test fixture (`a/abc:xyz`).
+
+### 26.2 A defect the push exposed: the data package was never committed
+
+`.gitignore` had an unanchored `data/` rule (added this session to exclude the
+12.5 GB datasets). It also matched `src/qml_colon/data/`, so ingestion,
+grouping, splitting, the NCT-CRC loader and the downloader were absent from
+every commit. Locally everything passed, because the files were on disk.
+
+Found by cloning the repository afresh and running the CI steps against the
+clone: 14 test modules failed to import, and lint reported 5 issues (with the
+package missing, its imports no longer sorted as first-party). GitHub's CI run
+on that first push failed at lint, as predicted.
+
+Fixed: `/data/`, `/data/raw/` and `/logs/` are anchored to the repository root,
+and the seven data modules are committed. A fresh clone then passes: lint clean,
+485 passed, 3 skipped (they need recorded artifacts: manifest, campaign, trained
+weights), 17 deselected.
+
+**Lesson:** "tests pass" in the working tree does not show that the repository
+contains what they need. The fresh-clone run is the check that does.
+
+### 26.3 Also fixed
+
+- `requires-python` said `>=3.10`; `credentials.py` and `versioncheck.py`
+  import `tomllib` (3.11+). Now `>=3.11`.
+- `README.md` written: pipeline, results with intervals, the light-cone finding,
+  hardware, disclosures, layout, setup, data, credentials, reproduction. Every
+  number from recorded artifacts.
+
+Not versioned, by design: `artifacts/` (results, weights, manifest) and `data/`.
+Anyone re-running `reproduce --validate` from a clone needs `artifacts/`
+regenerated or supplied separately.
+
+### 26.4 CI on GitHub
+
+| commit | result |
+|---|---|
+| `2a64338` (first push, data package missing) | **failed** at lint, as the fresh-clone run predicted |
+| `5f33806` (data package committed) | passed |
+| `130e6a3` (README, Python floor) | passed: install, secret scan, lint, pinned versions, unit tests |
+
+The pinned environment installs and passes on Ubuntu with Python 3.12, not only
+on the Windows machine it was developed on.
