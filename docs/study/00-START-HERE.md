@@ -28,6 +28,7 @@ code read directly.** Where something is uncertain or unverified, it says so.
 | 13 | `13-glossary.md` | Quantum and ML terms used here |
 | 14 | `14-viva-questions.md` | Likely examiner questions with answers |
 | 15 | `15-external-validation.md` | **The NCT-CRC external validation arm** and its go/no-go gate |
+| 16 | `16-hardware-code-and-formulas.md` | **Hardware code walkthrough and every formula**, for explaining the project to a mentor |
 
 If you only have an hour: read **04** (the circuit), **02** (the leakage fix),
 and **09** (the results). Those three carry the project. Add **15** if the
