@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f83b3bbc-23fc-4cc7-9e74-2a08c6849b77",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\project\\.archify\\architecture-qml-colon-runtime-20261009-132435\\candidate.json",
+  "output": "C:\\project\\.archify\\architecture-qml-colon-runtime-20261009-132435\\qml-colon-runtime.html",
+  "specification": {
+    "sha256": "f52bdc968a4f88100b4ea35f9704fb548fa6dbf269d921ccde7641b46b439007",
+    "bytes": 15684
+  },
+  "artifact": {
+    "sha256": "6a37e2c7d40934f4820a67bbde093ad07c72cde012a5bb6da80b6f1ee6fec0dd",
+    "bytes": 786570
+  }
+}

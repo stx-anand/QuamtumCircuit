@@ -1,0 +1,620 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "qml-colon Runtime Architecture",
+    "output": ".archify/architecture-qml-colon-runtime-20261009-132435/qml-colon-runtime.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/stx-anand/QuamtumCircuit.git",
+      "provider": "github",
+      "revision": "389e77dae343b49e5cfd3bb57ea1693b5e783544"
+    }
+  },
+  "components": [
+    {
+      "id": "lc25000",
+      "type": "external",
+      "label": "LC25000 Images",
+      "sublabel": "10,000 colon JPEGs",
+      "tag": "kagglehub cache",
+      "pos": [
+        40,
+        206
+      ],
+      "size": [
+        170,
+        80
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/data/ingest.py",
+          "line": 169,
+          "end_line": 194,
+          "label": "kagglehub cache location"
+        }
+      ]
+    },
+    {
+      "id": "nct_crc",
+      "type": "external",
+      "label": "NCT-CRC Images",
+      "sublabel": "other patients, Zenodo",
+      "tag": "1,974 test images",
+      "pos": [
+        40,
+        330
+      ],
+      "size": [
+        170,
+        80
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/data/fetch.py",
+          "line": 34,
+          "end_line": 41,
+          "label": "Zenodo record and MD5 sums"
+        },
+        {
+          "path": "src/qml_colon/data/fetch.py",
+          "line": 165,
+          "end_line": 180,
+          "label": "MD5 verification"
+        }
+      ]
+    },
+    {
+      "id": "groups_csv",
+      "type": "external",
+      "label": "LC25000-clean Grouping",
+      "sublabel": "published prototype clusters",
+      "pos": [
+        320,
+        40
+      ],
+      "size": [
+        190,
+        84
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/data/grouping.py",
+          "line": 182,
+          "end_line": 230,
+          "label": "load published grouping"
+        }
+      ]
+    },
+    {
+      "id": "creds",
+      "type": "security",
+      "label": "Credential Loader",
+      "sublabel": "4 account profiles, gitignored",
+      "tag": "redacted in logs",
+      "pos": [
+        1000,
+        40
+      ],
+      "size": [
+        190,
+        84
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/credentials.py",
+          "line": 139,
+          "end_line": 155,
+          "label": "every token registered for redaction"
+        },
+        {
+          "path": "src/qml_colon/credentials.py",
+          "line": 187,
+          "end_line": 212,
+          "label": "named profiles; unknown profile fails"
+        }
+      ]
+    },
+    {
+      "id": "data_pipeline",
+      "type": "backend",
+      "label": "Data Foundation",
+      "sublabel": "tile/patient-disjoint splits",
+      "tag": "strict counts",
+      "pos": [
+        350,
+        200
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/data/pipeline.py",
+          "line": 27,
+          "end_line": 70,
+          "label": "ingest, group, freeze split"
+        },
+        {
+          "path": "src/qml_colon/data/nct_crc.py",
+          "line": 238,
+          "end_line": 250,
+          "label": "patient-disjoint NCT-CRC split"
+        },
+        {
+          "path": "src/qml_colon/data/nct_crc.py",
+          "line": 190,
+          "end_line": 201,
+          "label": "count mismatch raises"
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "type": "backend",
+      "label": "Feature Pipeline",
+      "sublabel": "ResNet18, PCA-8, [0, pi]",
+      "tag": "train-only fit",
+      "pos": [
+        660,
+        200
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/features/extract.py",
+          "line": 88,
+          "end_line": 91,
+          "label": "frozen ResNet18, 512-d"
+        },
+        {
+          "path": "src/qml_colon/features/reduce.py",
+          "line": 72,
+          "end_line": 102,
+          "label": "PCA and scaling fit on train"
+        }
+      ]
+    },
+    {
+      "id": "qnn",
+      "type": "backend",
+      "label": "Quantum Model",
+      "sublabel": "8 qubits, 32 weights, Z on q7",
+      "tag": "light cone 8/8",
+      "pos": [
+        320,
+        440
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/quantum/model.py",
+          "line": 185,
+          "end_line": 240,
+          "label": "build circuit and Z readout"
+        },
+        {
+          "path": "src/qml_colon/round2.py",
+          "line": 44,
+          "end_line": 46,
+          "label": "readout fixed on qubit 7"
+        },
+        {
+          "path": "src/qml_colon/quantum/coverage.py",
+          "line": 100,
+          "end_line": 165,
+          "label": "light-cone coverage analysis"
+        }
+      ]
+    },
+    {
+      "id": "trainer",
+      "type": "backend",
+      "label": "Hybrid Trainer",
+      "sublabel": "statevector, TorchConnector",
+      "tag": "test split sealed",
+      "pos": [
+        660,
+        440
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/training/pipeline.py",
+          "line": 107,
+          "end_line": 112,
+          "label": "refuses incomplete coverage"
+        },
+        {
+          "path": "src/qml_colon/training/pipeline.py",
+          "line": 148,
+          "end_line": 152,
+          "label": "writes weights config sidecar"
+        },
+        {
+          "path": "src/qml_colon/training/data.py",
+          "line": 73,
+          "end_line": 90,
+          "label": "sealed test split raises"
+        }
+      ]
+    },
+    {
+      "id": "round2",
+      "type": "backend",
+      "label": "Round-2 Runner",
+      "sublabel": "screen, select on validation",
+      "tag": "rules frozen first",
+      "pos": [
+        660,
+        670
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/round2.py",
+          "line": 148,
+          "end_line": 188,
+          "label": "selection rules recorded first"
+        },
+        {
+          "path": "src/qml_colon/round2.py",
+          "line": 189,
+          "end_line": 230,
+          "label": "selection rule and tie-breaks"
+        },
+        {
+          "path": "src/qml_colon/round2.py",
+          "line": 356,
+          "end_line": 372,
+          "label": "test split evaluated once"
+        }
+      ]
+    },
+    {
+      "id": "campaign",
+      "type": "backend",
+      "label": "Hardware Campaign",
+      "sublabel": "account ledgers, pinned qubits",
+      "tag": "dry-run default",
+      "pos": [
+        1000,
+        440
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/hardware/round2_campaign.py",
+          "line": 241,
+          "end_line": 290,
+          "label": "run arm: sidecar, layout, live ceiling"
+        },
+        {
+          "path": "src/qml_colon/hardware/round2_campaign.py",
+          "line": 137,
+          "end_line": 197,
+          "label": "per-account ledger, paired layout"
+        },
+        {
+          "path": "src/qml_colon/hardware/execution.py",
+          "line": 213,
+          "end_line": 280,
+          "label": "cost check, then EstimatorV2"
+        }
+      ]
+    },
+    {
+      "id": "ibmq",
+      "type": "cloud",
+      "label": "IBM Quantum Heron",
+      "sublabel": "ibm_kingston, 156 qubits",
+      "tag": "metered QPU",
+      "pos": [
+        1340,
+        440
+      ],
+      "size": [
+        200,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/hardware/backends.py",
+          "line": 72,
+          "end_line": 97,
+          "label": "QiskitRuntimeService per profile"
+        },
+        {
+          "path": "src/qml_colon/hardware/backends.py",
+          "line": 143,
+          "end_line": 186,
+          "label": "pinned or least-busy device"
+        }
+      ]
+    },
+    {
+      "id": "artifacts",
+      "type": "database",
+      "label": "Artifact + Provenance Store",
+      "sublabel": "hashed manifest, config sidecars",
+      "tag": "cross-process lock",
+      "pos": [
+        1000,
+        670
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/manifest/store.py",
+          "line": 127,
+          "end_line": 140,
+          "label": "save under lock, merge on disk"
+        },
+        {
+          "path": "src/qml_colon/manifest/store.py",
+          "line": 245,
+          "end_line": 260,
+          "label": "verify both directions"
+        },
+        {
+          "path": "src/qml_colon/quantum/provenance.py",
+          "line": 94,
+          "end_line": 145,
+          "label": "weights carry their circuit"
+        }
+      ]
+    },
+    {
+      "id": "analysis",
+      "type": "backend",
+      "label": "Analysis + Figures",
+      "sublabel": "claim tracing, 15 figures",
+      "tag": "from artifacts only",
+      "pos": [
+        1000,
+        900
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "src/qml_colon/analysis/round2_hardware.py",
+          "line": 297,
+          "end_line": 330,
+          "label": "hardware vs ideal, controls"
+        },
+        {
+          "path": "src/qml_colon/analysis/figures_round2.py",
+          "line": 567,
+          "end_line": 602,
+          "label": "overview figures"
+        },
+        {
+          "path": "src/qml_colon/reproduce.py",
+          "line": 242,
+          "end_line": 280,
+          "label": "every manuscript number traced"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Local workstation",
+      "wraps": [
+        "data_pipeline",
+        "features",
+        "qnn",
+        "trainer",
+        "round2",
+        "campaign",
+        "artifacts",
+        "analysis"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Credential boundary - gitignored, redacted before any write",
+      "wraps": [
+        "creds"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "IBM Quantum Platform - 600 QPU-s per account, rolling 28 days",
+      "wraps": [
+        "ibmq"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "images-in",
+      "from": "lc25000",
+      "to": "data_pipeline",
+      "label": "10,000 images",
+      "variant": "emphasis"
+    },
+    {
+      "id": "nct-in",
+      "from": "nct_crc",
+      "to": "data_pipeline",
+      "label": "MD5-checked",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "grouping-in",
+      "from": "groups_csv",
+      "to": "data_pipeline",
+      "label": "506 groups",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "split-out",
+      "from": "data_pipeline",
+      "to": "features",
+      "label": "frozen splits",
+      "variant": "emphasis"
+    },
+    {
+      "id": "features-out",
+      "from": "features",
+      "to": "trainer",
+      "label": "8 features",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "circuit-in",
+      "from": "qnn",
+      "to": "trainer",
+      "label": "circuit, 8/8 gate"
+    },
+    {
+      "id": "runner-control",
+      "from": "round2",
+      "to": "trainer",
+      "label": "screens, final run",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "weights-out",
+      "from": "trainer",
+      "to": "campaign",
+      "label": "weights + sidecar",
+      "variant": "emphasis"
+    },
+    {
+      "id": "token-in",
+      "from": "creds",
+      "to": "campaign",
+      "label": "token per profile",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "pubs-out",
+      "from": "campaign",
+      "to": "ibmq",
+      "label": "PUBs, expectations",
+      "variant": "emphasis"
+    },
+    {
+      "id": "jobs-record",
+      "from": "campaign",
+      "to": "artifacts",
+      "label": "job records",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "runner-record",
+      "from": "round2",
+      "to": "artifacts",
+      "label": "rules, results"
+    },
+    {
+      "id": "evidence-read",
+      "from": "artifacts",
+      "to": "analysis",
+      "label": "evidence",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Primary path",
+      "items": [
+        "Images to data foundation to features to trainer to hardware campaign to IBM Heron; results land in the provenance store and feed analysis",
+        "Everything except IBM runs on the local workstation: an RTX 4060 GPU for features, a CPU statevector simulator for the circuit",
+        "Two datasets: LC25000 for development, NCT-CRC (patients from another centre) as the external test",
+        "Each stage refuses a stale upstream hash, so the chain cannot silently mix runs"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "The readout fix (round 2)",
+      "items": [
+        "Round 1 read Z on qubit 0, whose light cone covers 3 of 8 inputs; on new patients its test AUC fell to 0.5039",
+        "Round 2 reads Z on qubit 7: all 8 inputs and all 21 CX gates are live; training refuses a readout that misses an input",
+        "Chosen on validation only: RY encoding x1, RealAmplitudes x3, 32 weights; NCT-CRC test AUC 0.9680 (classical 0.9815)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Leakage control",
+      "items": [
+        "LC25000's 10,000 images derive from 506 source tiles, so its split is disjoint by tile",
+        "NCT-CRC keeps the authors' patient-disjoint boundary; archive counts must match exactly",
+        "The test split is sealed during training and each final model is evaluated on it once"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Rules before results",
+      "items": [
+        "Round-2 selection rules are recorded, with a hash of the design, before any round-2 run",
+        "Every hardware amendment was declared and pushed before the job it governs",
+        "Dry run is the default; submission needs an explicit flag"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Accounts and spend",
+      "items": [
+        "Four IBM accounts (the primary and three team members' own), each with its own ledger",
+        "The ceiling comes from the account's live allowance; the safety factor is applied once (467 s for a mitigated run)",
+        "Credentials load from the environment or a gitignored file; an unknown profile fails instead of falling back"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Hardware placement",
+      "items": [
+        "The transpiler picks physical qubits from each day's calibration unless they are pinned",
+        "Same device, same day: qubits 55-94 kept 0.859 of the ideal signal, qubits 0-23 kept 0.435",
+        "Mitigated runs are compared with a paired control on the same qubits, the same day"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Provenance and source map",
+      "items": [
+        "Every weights file carries its circuit config; evaluators build the circuit from it, never from defaults",
+        "The manifest saves under a cross-process lock and validates both ways; every manuscript number is traced",
+        "Data: data/; features: features/; circuit and light cone: quantum/; training: training/, round2.py",
+        "Hardware: hardware/round2_campaign.py, execution.py, cost.py, backends.py; analysis: analysis/, reproduce.py"
+      ]
+    }
+  ]
+}
