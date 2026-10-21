@@ -196,10 +196,109 @@ asymptotics from a single n.
 
 ---
 
+## 5. Closest prior work: who already did what we set out to do
+
+Searched 2026-10-21. **Checked** means the title, authors and venue were
+confirmed from the publisher, arXiv or the paper's own page, and the claim
+quoted here was seen in that source. **Search only** means the summary came
+from search results and must be read before it is cited.
+
+### 5.1 The same architecture: a pre-trained network feeding a variational circuit
+
+| work | what it did | status |
+|---|---|---|
+| Mari, Bromley, Izaac, Schuld, Killoran, "Transfer learning in hybrid classical-quantum neural networks", *Quantum* 4, 340 (2020), doi:10.22331/q-2020-10-09-340 | A pre-trained classical network followed by a final variational circuit ("dressed quantum circuit"). Classified ants vs bees (ImageNet subset) and CIFAR-10, and ran the image classifier on **real IBM and Rigetti processors**. | checked (which pre-trained network is not confirmed) |
+| "ResQ: a hybrid classical-quantum model for efficient breast cancer image classification", *Applied Soft Computing* (2025) | Pre-trained ResNet plus a VQC on breast histopathology: 98.49% on BreakHis against 97.36% classical. | search only |
+| "Histopathological Cancer Detection Using Hybrid Quantum Computing", arXiv:2302.04633 | Hybrid quantum classifier on histopathology. | search only |
+
+**Implication.** The architecture is not new: CNN features compressed into a few
+qubits, then a variational circuit, has been on real hardware since 2020. Our
+contribution cannot be the pipeline.
+
+### 5.2 Quantum models on colon and colorectal histopathology
+
+| work | what it did | status |
+|---|---|---|
+| Singh, Jin, Merz, "Benchmarking MedMNIST dataset on real quantum hardware", arXiv:2502.13056 (2025) | Purely quantum models (no classical network) on 8 MedMNIST datasets on IBM Cleveland (127 qubits), images pooled to 7×7 or 8×8. **PathMNIST: 37.23% simulator, 35% hardware, 41.8% with dynamical decoupling, twirling and M3 readout mitigation.** No discussion of qubit layout. | checked |
+| "HQCNN: a hybrid quantum-classical neural network for medical image classification", arXiv:2509.14277 (2025) | Five-layer CNN plus a 4-qubit VQC; PathMNIST 93.40% multi-class and 99.91% binary (simulation). | search only |
+| "QDeepColonNet", *Artificial Intelligence Review* (2025), doi:10.1007/s10462-025-11295-7 | DenseNet-based hybrid with a quantum component; 98.92% on EBHI. | search only |
+
+**PathMNIST's test set is CRC-VAL-HE-7K**, "a different clinical center" from the
+NCT-CRC-HE-100K training data (Yang et al., *MedMNIST v2*, Sci. Data 2023 /
+arXiv:2110.14795; checked). So quantum models evaluated on PathMNIST have
+already been scored on our external cohort, at 28×28 (or smaller), nine classes,
+and without framing it as external validation. **We cannot claim the first quantum
+model tested on an independent patient cohort.**
+
+No quantum model on **LC25000** was found in a peer-reviewed venue, including
+"X-QSViT" (ResearchGate only, lung, not read). Most LC25000 results, classical or
+hybrid, report 99–100% on random splits that leak augmented copies of the same
+tile (Batch et al., LC25000-clean, MICCAI 2024 DEMI; checked).
+
+### 5.3 Quantum models on medical images, on real hardware
+
+| work | what it did | status |
+|---|---|---|
+| Landman et al., "Quantum methods for neural networks and application to medical image classification", *Quantum* 6, 881 (2022) | Quantum orthogonal networks on retinal fundus and chest X-ray images; training and inference on IBM hardware, 5 and 9 qubits. | checked |
+| Cherrat, Kerenidis et al., "Quantum Vision Transformers", *Quantum* 8, 1265 (2024) | Quantum transformers on medical image datasets in simulation; superconducting hardware up to 6 qubits. | checked |
+| Singh, Jin, Merz (2025) | above | checked |
+
+### 5.4 External validation of quantum models
+
+| work | what it did | status |
+|---|---|---|
+| Zorlu, Colak, "A robustness-oriented quantum–classical hybrid machine learning pipeline for breast cancer diagnosis: external validation, explainability, and rigorous benchmarking in the NISQ era", *Diagnostics* 16 (2026), doi:10.3390/diagnostics16131996 | Tabular (WDBC → WBC). 8-qubit VQC and QSVM, **simulator only**. External AUC 0.983 against RBF-SVM 0.986, with overlapping intervals. | checked |
+
+**Gap we fill:** external validation of a quantum classifier on *images*,
+binary tumour against normal, **with the failure diagnosed and fixed under rules
+fixed in advance, and run on hardware**. We found no paper that reports a quantum
+model collapsing on an external cohort and traces it to circuit structure.
+
+### 5.5 Light cones and locality
+
+| work | relevance | status |
+|---|---|---|
+| Suzuki, Sakuma, Kawaguchi, "Light-cone feature selection for quantum machine learning", *Adv. Quantum Technol.* (2025), arXiv:2403.18733 | Uses the light cones of local quantum kernels **deliberately**, as features to select (toy tasks). Ours is the converse: an *accidental* light cone that silently discarded inputs, found only by external validation. | checked |
+| Bermejo et al., "Quantum convolutional neural networks are (effectively) classically simulable", *PRX Quantum* (2026), arXiv:2408.12739 | QCNNs act only on low-bodyness information, and their usual benchmarks are "locally easy". This is consistent with our finding that what a local readout can reach decides what it can learn. | checked |
+| Schuld, Sweke, Meyer, "The effect of data encoding on the expressive power of variational quantum machine learning models", arXiv:2008.08605 (Phys. Rev. A 103, 032430, 2021) | The model is a partial Fourier series in the inputs, which justifies control B's "circuit's own function class" (products of 1, sin, cos). | checked (journal reference from working knowledge) |
+| Cerezo et al. (2021), local cost functions | §1.2 above | — |
+
+### 5.6 Hardware variability and qubit placement
+
+| work | relevance | status |
+|---|---|---|
+| Nation, Treinish, "Suppressing quantum circuit errors due to system variability", arXiv:2209.15512 | Logically equivalent layouts on one device can differ in fidelity by an order of magnitude; better qubit selection recovers about 40% of the lost fidelity. **The device-level fact behind our 0.859 against 0.435.** | checked (published version to confirm) |
+| Dasgupta, Humble, "Stability of noisy quantum computing devices", arXiv:2105.09472; "Assessing the stability of noisy quantum computation", arXiv:2208.07219 | Device parameters fluctuate over time and across the chip, which undermines reproducibility. | checked |
+| Tannu, Qureshi, "Not all qubits are created equal", ASPLOS 2019 | Variation-aware qubit allocation. | working knowledge: verify |
+
+### 5.7 Error mitigation
+
+| work | relevance | status |
+|---|---|---|
+| Giurgica-Tiron et al., "Digital zero noise extrapolation for quantum error mitigation", arXiv:2005.10921 | Gate folding, which IBM's ZNE builds on. | checked (arXiv) |
+| "Ensemble-learning error mitigation for variational quantum shallow-circuit classifiers", *Phys. Rev. Research* 6, 013027 (2024) | Mitigation designed for classifiers. | search only |
+| Temme, Bravyi, Gambetta, PRL 119, 180509 (2017); van den Berg et al. (TREX), PRA 105, 032620 (2022) | ZNE and readout twirling, the foundations. | working knowledge: verify |
+
+**Gap we fill:** we found no quantum-classifier study that separates the effect of
+qubit placement from the effect of mitigation **on the same device on the same
+day**, and none reporting that an output shift can make hardware accuracy exceed
+the simulator's at an uncalibrated threshold.
+
+### 5.8 Benchmarking honesty
+
+Bowles, Ahmed, Schuld, "Better than classical? The subtle art of benchmarking
+quantum machine learning models", arXiv:2403.07059 (2024; checked): across 12
+models, 6 tasks and 160 datasets, out-of-the-box classical models beat the
+quantum classifiers, and removing entanglement often did no harm. This supports
+our framing: no advantage claim, and matched classical baselines throughout.
+
+---
+
 ## Citation status
 
 Bibliographic details above are drawn from working knowledge and from search
-results collected 2026-08-16; several were not opened in full. Before
+results collected 2026-08-16 (sections 1–4) and 2026-10-21 (section 5, statuses
+marked per entry); several were not opened in full. Before
 submission, verify for each entry: authors, exact title, venue, volume, page or
 article number, year, and DOI. Items flagged as needing the most care because
 they were identified by search snippet rather than read directly:
